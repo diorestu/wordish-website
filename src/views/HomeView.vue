@@ -8,7 +8,7 @@
       <div class="hero-container mx-auto px-6 px-sm-10 px-md-14 position-relative z-1">
         <v-row align="stretch" no-gutters>
           <v-col cols="12" md="7" lg="6" class="d-flex flex-column justify-center pr-md-6 pr-lg-8 pb-6 pb-md-20">
-            <div class="hero-eyebrow mb-3">Connecting World with Words</div>
+            <div class="hero-eyebrow mb-3">Connecting the World with Words</div>
 
             <h1 class="hero-title mb-4">
               Belajar Bahasa,<br class="d-none d-sm-inline" />

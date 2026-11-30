@@ -101,7 +101,7 @@ const routes = [
     component: () => import('../views/ContactView.vue'),
     meta: {
       title: 'Kontak & Lokasi - Wordish',
-      description: 'Kontak dan lokasi Training Center Wordish di Jakarta Timur. Hubungi via WhatsApp, email, atau kunjungi langsung.',
+      description: 'Kontak dan lokasi Training Center Wordish di Denpasar dan Tabanan, Bali. Hubungi via WhatsApp, email, atau kunjungi langsung.',
       robots: 'index, follow'
     }
   },

@@ -73,8 +73,15 @@
                 <div class="d-flex align-start ga-3 mb-3">
                   <v-icon icon="mdi-map-marker-radius-outline" color="primary" size="20" class="mt-1"></v-icon>
                   <div>
-                    <div class="text-caption text-grey">Training Center Utama</div>
-                    <div class="text-body-2 font-weight-bold text-secondary">Rukan EduPark Blok B-12, Jakarta Barat, DKI Jakarta</div>
+                    <div class="text-caption text-grey">Lokasi Training Center</div>
+                    <div class="text-body-2 font-weight-bold text-secondary">
+                      Denpasar & Tabanan, Bali
+                    </div>
+                    <div class="text-caption text-grey-darken-1 mt-1">
+                      <a href="https://maps.app.goo.gl/XWoRT85jn7bwvrsR9" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none mr-2">Cabang Denpasar</a>
+                      •
+                      <a href="https://maps.app.goo.gl/4HSksj5y8fmfbqaaA" target="_blank" rel="noopener noreferrer" class="text-primary text-decoration-none ml-2">Cabang Tabanan</a>
+                    </div>
                   </div>
                 </div>
 
@@ -82,7 +89,7 @@
                   <v-icon icon="mdi-clock-time-four-outline" color="primary" size="20" class="mt-1"></v-icon>
                   <div>
                     <div class="text-caption text-grey">Jam Operasional &amp; Belajar</div>
-                    <div class="text-body-2 font-weight-bold text-secondary">Senin – Sabtu: 08.00 – 21.00 WIB</div>
+                    <div class="text-body-2 font-weight-bold text-secondary">Senin – Sabtu: 08.00 – 21.00 WITA</div>
                   </div>
                 </div>
 

@@ -11,7 +11,7 @@ const routes = [
   { path: '/elearning', title: 'E-Learning & Video Modul - Wordish', description: 'Portal e-learning Wordish: video materi terstruktur Mandarin, Korea, dan Inggris, modul PDF, dan silabus per bab.' },
   { path: '/books', title: 'Buku Pelajaran Resmi Wordish - Shopee & Tokopedia', description: 'Buku pelajaran resmi Wordish: Buku Sakti HSK, modul EPS-TOPIK Korea, dan Pocket Guide English. Beli di Shopee dan Tokopedia.' },
   { path: '/tryout', title: 'Tes Level Bahasa Online Gratis - Wordish', description: 'Tes level bahasa online gratis 2 menit untuk rekomendasi penempatan kelas Mandarin, Korea, atau Inggris di Wordish.' },
-  { path: '/contact', title: 'Kontak & Lokasi - Wordish', description: 'Kontak dan lokasi Training Center Wordish di Jakarta Timur. Hubungi via WhatsApp, email, atau kunjungi langsung.' }
+  { path: '/contact', title: 'Kontak & Lokasi - Wordish', description: 'Kontak dan lokasi Training Center Wordish di Denpasar dan Tabanan, Bali. Hubungi via WhatsApp, email, atau kunjungi langsung.' }
 ]
 
 const template = fs.readFileSync(path.join(DIST, 'index.html'), 'utf8')
