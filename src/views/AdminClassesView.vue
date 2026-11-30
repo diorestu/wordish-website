@@ -80,6 +80,16 @@
 
               <button
                 class="nav-item"
+                :class="{ 'is-active': activeSection === 'tutors' }"
+                @click="setSection('tutors')"
+              >
+                <v-icon icon="mdi-account-tie-outline" size="18"></v-icon>
+                <span class="nav-label">Kelola Pengajar</span>
+                <span class="nav-count">{{ classesStore.totalTutors }}</span>
+              </button>
+
+              <button
+                class="nav-item"
                 :class="{ 'is-active': activeSection === 'classes' }"
                 @click="setSection('classes')"
               >
@@ -120,7 +130,7 @@
       <div v-if="sidebarOpen" class="sidebar-backdrop d-lg-none" @click="sidebarOpen = false"></div>
 
       <!-- Main Content Area (Scrolls independently) -->
-      <main class="shadcn-content">
+      <main class="shadcn-content" data-lenis-prevent>
         <div class="content-wrapper">
           <!-- BREADCRUMB COMPONENT (Inside Page Content) -->
           <nav class="page-breadcrumb" aria-label="Breadcrumb">
@@ -170,6 +180,15 @@
               </button>
 
               <button
+                v-if="activeSection === 'tutors' || activeSection === 'overview'"
+                class="btn-secondary btn-sm"
+                @click="openCreateTutor"
+              >
+                <v-icon icon="mdi-account-tie-outline" size="15" class="mr-1.5"></v-icon>
+                Tambah Pengajar
+              </button>
+
+              <button
                 v-if="activeSection === 'classes' || activeSection === 'overview'"
                 class="btn-secondary btn-sm"
                 @click="openCreateProgram"
@@ -202,6 +221,20 @@
               <div class="stat-value">{{ classesStore.totalStudents }}</div>
               <div class="stat-caption">
                 <span class="text-success font-medium">{{ classesStore.activeStudentsCount }} aktif</span> dari 3 bahasa
+              </div>
+            </div>
+
+            <!-- Card 2: Data Pengajar -->
+            <div class="shadcn-card stat-card" :class="{ 'is-selected': activeSection === 'tutors' }" @click="setSection('tutors')">
+              <div class="stat-card-header">
+                <span class="stat-title">Total Pengajar / Tutor</span>
+                <div class="stat-icon-wrapper">
+                  <v-icon icon="mdi-account-tie-outline" size="16"></v-icon>
+                </div>
+              </div>
+              <div class="stat-value">{{ classesStore.totalTutors }}</div>
+              <div class="stat-caption">
+                <span class="text-success font-medium">{{ classesStore.activeTutorsCount }} tutor</span> aktif mengajar
               </div>
             </div>
 
@@ -256,11 +289,11 @@
           <div v-if="activeSection === 'overview'" class="space-y-5">
             <div class="row-two-col">
               <!-- Siswa Terbaru Preview -->
-              <div class="shadcn-card p-4">
-                <div class="d-flex align-center justify-between mb-3">
+              <div class="shadcn-card">
+                <div class="card-header">
                   <div>
-                    <h3 class="font-semibold text-sm text-foreground">Siswa Terbaru Masuk</h3>
-                    <p class="text-xxs text-muted-foreground mt-0.5">Daftar siswa terbaru di database Wordish</p>
+                    <h3 class="card-title">Siswa Terbaru Masuk</h3>
+                    <p class="card-desc">Daftar siswa terbaru yang terdaftar di database Wordish</p>
                   </div>
                   <button class="btn-ghost btn-xs text-primary font-medium" @click="setSection('students')">
                     Lihat Semua &rarr;
@@ -302,11 +335,11 @@
               </div>
 
               <!-- Program Kelas Ringkas Preview -->
-              <div class="shadcn-card p-4">
-                <div class="d-flex align-center justify-between mb-3">
+              <div class="shadcn-card">
+                <div class="card-header">
                   <div>
-                    <h3 class="font-semibold text-sm text-foreground">Program Kursus Unggulan</h3>
-                    <p class="text-xxs text-muted-foreground mt-0.5">Program aktif dengan diskon dan kuota batch</p>
+                    <h3 class="card-title">Program Kursus Unggulan</h3>
+                    <p class="card-desc">Program aktif dengan diskon dan kuota batch terbaru</p>
                   </div>
                   <button class="btn-ghost btn-xs text-primary font-medium" @click="setSection('classes')">
                     Kelola Kelas &rarr;
@@ -475,6 +508,124 @@
           </div>
 
           <!-- ========================================== -->
+          <!-- SECTION 2B: KELOLA DATA PENGAJAR (TUTORS)  -->
+          <!-- ========================================== -->
+          <div v-if="activeSection === 'tutors'" class="space-y-4">
+            <div class="shadcn-card">
+              <!-- Single-line Datatable Filter Toolbar -->
+              <div class="datatable-toolbar">
+                <div class="filter-row-single-line">
+                  <div class="search-input-wrapper">
+                    <v-icon icon="mdi-magnify" size="15" class="search-icon"></v-icon>
+                    <input
+                      v-model="tutorSearch"
+                      type="text"
+                      placeholder="Cari nama pengajar, WhatsApp, spesialisasi..."
+                      class="input-shadcn"
+                    />
+                  </div>
+
+                  <div class="filter-select-wrapper">
+                    <select v-model="tutorLangFilter" class="select-shadcn">
+                      <option value="all">Semua Bahasa</option>
+                      <option value="Mandarin">Bahasa Mandarin</option>
+                      <option value="Korea">Bahasa Korea</option>
+                      <option value="Inggris">Bahasa Inggris</option>
+                    </select>
+                  </div>
+
+                  <div class="filter-select-wrapper">
+                    <select v-model="tutorStatusFilter" class="select-shadcn">
+                      <option value="all">Semua Status</option>
+                      <option value="Aktif">Status: Aktif</option>
+                      <option value="Cuti">Status: Cuti</option>
+                      <option value="Nonaktif">Status: Nonaktif</option>
+                    </select>
+                  </div>
+
+                  <div class="filter-action-wrapper ml-auto">
+                    <button class="btn-primary btn-sm" @click="openCreateTutor">
+                      <v-icon icon="mdi-plus" size="15" class="mr-1"></v-icon>
+                      Tambah Pengajar
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Table Pengajar -->
+              <div class="table-container" v-if="filteredTutors.length > 0">
+                <table class="shadcn-table">
+                  <thead>
+                    <tr>
+                      <th>Nama &amp; Kontak</th>
+                      <th>Bahasa</th>
+                      <th>Spesialisasi</th>
+                      <th>Status</th>
+                      <th>Catatan</th>
+                      <th class="text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="t in filteredTutors" :key="t.id">
+                      <td>
+                        <div class="d-flex align-center ga-2.5">
+                          <div class="avatar-circle">
+                            {{ t.name.charAt(0) }}
+                          </div>
+                          <div>
+                            <div class="font-medium text-xs text-foreground">{{ t.name }}</div>
+                            <div class="text-xxs text-muted-foreground">{{ t.phone }} &bull; {{ t.email }}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span class="badge" :class="getLanguageBadgeClass(t.language)">
+                          {{ t.language }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="text-xs font-medium text-foreground">{{ t.specialization || '-' }}</div>
+                      </td>
+                      <td>
+                        <span class="badge" :class="getStatusBadgeClass(t.status)">
+                          {{ t.status }}
+                        </span>
+                      </td>
+                      <td>
+                        <div class="text-xs text-muted-foreground text-truncate" style="max-width: 180px;" :title="t.notes">
+                          {{ t.notes || '-' }}
+                        </div>
+                      </td>
+                      <td class="text-right">
+                        <div class="d-inline-flex align-center ga-1">
+                          <button class="icon-btn-sm" @click="openEditTutor(t)" title="Edit Pengajar">
+                            <v-icon icon="mdi-pencil-outline" size="13"></v-icon>
+                          </button>
+                          <button class="icon-btn-sm text-destructive" @click="promptDelete('tutor', t)" title="Hapus Pengajar">
+                            <v-icon icon="mdi-delete-outline" size="13"></v-icon>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div v-else class="empty-state">
+                <v-icon icon="mdi-account-tie-outline" size="40" class="text-muted-foreground mb-2"></v-icon>
+                <h4 class="font-medium text-sm text-foreground">Tidak ada data pengajar</h4>
+                <p class="text-xs text-muted-foreground mt-1">Sesuaikan kata kunci filter atau tambahkan pengajar baru.</p>
+                <button class="btn-primary btn-sm mt-3" @click="openCreateTutor">Tambah Pengajar Pertama</button>
+              </div>
+
+              <div class="table-footer">
+                <span>Menampilkan <strong>{{ filteredTutors.length }}</strong> dari {{ classesStore.totalTutors }} pengajar</span>
+                <span class="font-mono text-xxs">SQLite Table: tutors</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ========================================== -->
           <!-- SECTION 3: KELOLA DATA KELAS (PROGRAMS)   -->
           <!-- ========================================== -->
           <div v-if="activeSection === 'classes'" class="space-y-4">
@@ -535,12 +686,7 @@
                   <tbody>
                     <tr v-for="prog in filteredPrograms" :key="prog.id">
                       <td style="min-width: 220px;">
-                        <div class="d-flex align-center ga-1.5 mb-0.5">
-                          <span v-if="prog.badge" class="badge badge-primary text-xxs">
-                            {{ prog.badge }}
-                          </span>
-                          <span class="font-medium text-xs text-foreground">{{ prog.title }}</span>
-                        </div>
+                        <div class="font-medium text-xs text-foreground mb-0.5">{{ prog.title }}</div>
                         <div class="text-xxs text-muted-foreground">{{ prog.level }}</div>
                       </td>
                       <td>
@@ -630,6 +776,28 @@
                     </select>
                   </div>
 
+                  <!-- View Switcher: Tabel vs Kalender -->
+                  <div class="view-toggle-group">
+                    <button
+                      type="button"
+                      class="view-toggle-btn"
+                      :class="{ 'is-active': scheduleViewMode === 'table' }"
+                      @click="scheduleViewMode = 'table'"
+                    >
+                      <v-icon icon="mdi-table" size="14" class="mr-1"></v-icon>
+                      Tabel
+                    </button>
+                    <button
+                      type="button"
+                      class="view-toggle-btn"
+                      :class="{ 'is-active': scheduleViewMode === 'calendar' }"
+                      @click="scheduleViewMode = 'calendar'"
+                    >
+                      <v-icon icon="mdi-calendar-month-outline" size="14" class="mr-1"></v-icon>
+                      Kalender
+                    </button>
+                  </div>
+
                   <div class="filter-action-wrapper ml-auto">
                     <button class="btn-primary btn-sm" @click="openCreateSchedule">
                       <v-icon icon="mdi-plus" size="15" class="mr-1"></v-icon>
@@ -639,74 +807,256 @@
                 </div>
               </div>
 
-              <!-- Table Jadwal -->
-              <div class="table-container" v-if="filteredSchedules.length > 0">
-                <table class="shadcn-table">
-                  <thead>
-                    <tr>
-                      <th>Jam (WIB)</th>
-                      <th>Nama Kelas &amp; Fokus</th>
-                      <th>Bahasa</th>
-                      <th>Kategori</th>
-                      <th>Hari &amp; Format</th>
-                      <th>Kuota Kursi</th>
-                      <th class="text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="sched in filteredSchedules" :key="sched.id">
-                      <td class="font-mono font-semibold text-xs text-primary text-nowrap">
-                        {{ sched.time }} WIB
-                      </td>
-                      <td style="min-width: 200px;">
-                        <div class="font-medium text-xs text-foreground">{{ sched.className }}</div>
-                        <div class="text-xxs text-muted-foreground text-truncate" style="max-width: 240px;">
-                          {{ sched.focus }}
-                        </div>
-                      </td>
-                      <td>
-                        <span class="badge badge-outline text-xs">
-                          {{ sched.language }}
-                        </span>
-                      </td>
-                      <td>
-                        <span class="badge badge-secondary text-xs">
-                          {{ sched.category }}
-                        </span>
-                      </td>
-                      <td>
-                        <div class="text-xs font-medium text-foreground">{{ sched.days }}</div>
-                        <div class="text-xxs text-muted-foreground">{{ sched.mode }}</div>
-                      </td>
-                      <td>
-                        <span class="badge badge-warning text-xs">
-                          {{ sched.quota }}
-                        </span>
-                      </td>
-                      <td class="text-right">
-                        <div class="d-inline-flex align-center ga-1">
-                          <button class="icon-btn-sm" @click="openEditSchedule(sched)" title="Edit Jadwal">
-                            <v-icon icon="mdi-pencil-outline" size="13"></v-icon>
-                          </button>
-                          <button class="icon-btn-sm text-destructive" @click="promptDelete('schedule', sched)" title="Hapus Jadwal">
-                            <v-icon icon="mdi-delete-outline" size="13"></v-icon>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <!-- VIEW A: TABLE JADWAL (DIURUT ASC BY JAM) -->
+              <template v-if="scheduleViewMode === 'table'">
+                <div class="table-container" v-if="filteredSchedules.length > 0">
+                  <table class="shadcn-table">
+                    <thead>
+                      <tr>
+                        <th>Jam (WIB)</th>
+                        <th>Kelas &amp; Fokus</th>
+                        <th>Tipe Pembelajaran</th>
+                        <th>Metode &amp; Lokasi</th>
+                        <th>Tutor / Pengajar</th>
+                        <th>Periode Tanggal</th>
+                        <th>Kuota</th>
+                        <th class="text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr v-for="sched in filteredSchedules" :key="sched.id">
+                        <td class="font-mono font-semibold text-xs text-primary text-nowrap">
+                          {{ sched.time }} WIB
+                        </td>
+                        <td style="min-width: 190px;">
+                          <div class="font-medium text-xs text-foreground">{{ sched.className }}</div>
+                          <div class="text-xxs text-muted-foreground text-truncate" style="max-width: 210px;">
+                            {{ sched.language }} &bull; {{ sched.category }}
+                          </div>
+                        </td>
+                        <td>
+                          <span class="badge badge-secondary text-xs">
+                            {{ sched.learningType || 'Reguler' }}
+                          </span>
+                        </td>
+                        <td class="text-nowrap">
+                          <div class="d-flex align-center ga-1.5">
+                            <span
+                              class="badge text-xs"
+                              :class="(sched.deliveryMode || 'Offline') === 'Online' ? 'badge-info-light' : 'badge-outline'"
+                            >
+                              {{ sched.deliveryMode || 'Offline' }}
+                            </span>
+                            <span v-if="(sched.deliveryMode || 'Offline') === 'Offline'" class="text-xs font-medium text-foreground">
+                              {{ sched.offlineLocation || 'Wordish Center' }}
+                            </span>
+                          </div>
+                          <div class="text-xxs text-muted-foreground mt-0.5">{{ sched.days }}</div>
+                        </td>
+                        <td class="text-nowrap">
+                          <div class="d-flex align-center ga-1.5">
+                            <v-icon icon="mdi-account-tie-outline" size="14" class="text-primary"></v-icon>
+                            <span class="text-xs font-medium text-foreground">{{ sched.tutorName || '-' }}</span>
+                          </div>
+                        </td>
+                        <td class="text-nowrap">
+                          <div class="text-xs font-medium text-foreground">
+                            {{ formatShortDate(sched.startDate) }} – {{ formatShortDate(sched.endDate) }}
+                          </div>
+                        </td>
+                        <td>
+                          <span class="badge badge-warning text-xs">
+                            {{ sched.quota }}
+                          </span>
+                        </td>
+                        <td class="text-right">
+                          <div class="d-inline-flex align-center ga-1">
+                            <button class="icon-btn-sm" @click="openEditSchedule(sched)" title="Edit Jadwal">
+                              <v-icon icon="mdi-pencil-outline" size="13"></v-icon>
+                            </button>
+                            <button class="icon-btn-sm text-destructive" @click="promptDelete('schedule', sched)" title="Hapus Jadwal">
+                              <v-icon icon="mdi-delete-outline" size="13"></v-icon>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
 
-              <div v-else class="empty-state">
-                <v-icon icon="mdi-calendar-clock-outline" size="40" class="text-muted-foreground mb-2"></v-icon>
-                <h4 class="font-medium text-sm text-foreground">Tidak ada jadwal ditemukan</h4>
-                <p class="text-xs text-muted-foreground mt-1">Sesuaikan filter atau buat slot jadwal kelas baru.</p>
-                <button class="btn-primary btn-sm mt-3" @click="openCreateSchedule">Tambah Jadwal Baru</button>
-              </div>
+                <div v-else class="empty-state">
+                  <v-icon icon="mdi-calendar-clock-outline" size="40" class="text-muted-foreground mb-2"></v-icon>
+                  <h4 class="font-medium text-sm text-foreground">Tidak ada jadwal ditemukan</h4>
+                  <p class="text-xs text-muted-foreground mt-1">Sesuaikan filter atau buat slot jadwal kelas baru.</p>
+                  <button class="btn-primary btn-sm mt-3" @click="openCreateSchedule">Tambah Jadwal Baru</button>
+                </div>
+              </template>
+
+              <!-- VIEW B: CALENDAR VIEW + LINIMASA JAM BELAJAR (ASC) -->
+              <template v-else>
+                <div class="calendar-workspace">
+                  <!-- Left: Monthly Calendar Grid -->
+                  <div class="calendar-main">
+                    <!-- Calendar Navigation Header -->
+                    <div class="calendar-header">
+                      <div class="d-flex align-center ga-2">
+                        <h3 class="calendar-month-title">{{ calendarMonthLabel }}</h3>
+                        <button type="button" class="btn-outline btn-xs" @click="goToToday">
+                          Hari Ini
+                        </button>
+                      </div>
+
+                      <div class="d-flex align-center ga-3">
+                        <!-- Language Legend -->
+                        <div class="calendar-legend d-none d-sm-flex align-center ga-2.5 text-xxs text-muted-foreground">
+                          <span class="legend-item"><i class="legend-dot dot-mandarin"></i>Mandarin</span>
+                          <span class="legend-item"><i class="legend-dot dot-korea"></i>Korea</span>
+                          <span class="legend-item"><i class="legend-dot dot-inggris"></i>Inggris</span>
+                        </div>
+
+                        <div class="d-flex align-center ga-1">
+                          <button type="button" class="icon-btn-sm" @click="prevCalendarMonth" title="Bulan Sebelumnya">
+                            <v-icon icon="mdi-chevron-left" size="16"></v-icon>
+                          </button>
+                          <button type="button" class="icon-btn-sm" @click="nextCalendarMonth" title="Bulan Berikutnya">
+                            <v-icon icon="mdi-chevron-right" size="16"></v-icon>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Day Names Header -->
+                    <div class="calendar-weekdays">
+                      <div v-for="dayName in ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']" :key="dayName" class="weekday-cell">
+                        {{ dayName }}
+                      </div>
+                    </div>
+
+                    <!-- Calendar Days Grid -->
+                    <div class="calendar-grid">
+                      <div
+                        v-for="cell in calendarDays"
+                        :key="cell.iso"
+                        class="calendar-cell"
+                        :class="{
+                          'is-outside': !cell.isCurrentMonth,
+                          'is-today': cell.iso === todayIso,
+                          'is-selected': cell.iso === selectedCalendarDate
+                        }"
+                        @click="selectedCalendarDate = cell.iso"
+                      >
+                        <div class="cell-top">
+                          <span class="cell-day-num">{{ cell.day }}</span>
+                          <span v-if="cell.schedules.length > 0" class="cell-count-badge">
+                            {{ cell.schedules.length }}
+                          </span>
+                        </div>
+
+                        <div class="cell-events">
+                          <div
+                            v-for="ev in cell.schedules.slice(0, 3)"
+                            :key="ev.id"
+                            class="calendar-event-pill"
+                            :class="getScheduleEventClass(ev.language)"
+                            :title="`${ev.time} WIB — ${ev.className}`"
+                          >
+                            <span class="event-time">{{ ev.time.split('-')[0].trim() }}</span>
+                            <span class="event-name">{{ ev.className }}</span>
+                          </div>
+                          <div v-if="cell.schedules.length > 3" class="cell-more-label">
+                            +{{ cell.schedules.length - 3 }} jadwal lagi
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right: Linimasa Jam Belajar (Timeline ASC) -->
+                  <aside class="timeline-panel">
+                    <div class="timeline-panel-header">
+                      <div>
+                        <div class="text-xxs font-semibold text-uppercase text-muted-foreground" style="letter-spacing: 0.05em;">
+                          Linimasa Jadwal (ASC)
+                        </div>
+                        <h4 class="timeline-date-title">{{ selectedDateFormatted }}</h4>
+                      </div>
+                      <span class="badge badge-primary text-xxs">
+                        {{ selectedDateSchedules.length }} Kelas
+                      </span>
+                    </div>
+
+                    <div v-if="selectedDateSchedules.length > 0" class="timeline-list">
+                      <div
+                        v-for="(sched, idx) in selectedDateSchedules"
+                        :key="sched.id"
+                        class="timeline-item"
+                      >
+                        <!-- Left Rail: Time & Connector -->
+                        <div class="timeline-rail">
+                          <div class="timeline-dot" :class="getScheduleDotClass(sched.language)"></div>
+                          <div v-if="idx < selectedDateSchedules.length - 1" class="timeline-line"></div>
+                        </div>
+
+                        <!-- Right Content Card -->
+                        <div class="timeline-card">
+                          <div class="d-flex align-center justify-space-between ga-2 mb-1.5">
+                            <span class="timeline-time-chip">
+                              <v-icon icon="mdi-clock-outline" size="12" class="mr-1"></v-icon>
+                              {{ sched.time }} WIB
+                            </span>
+                            <button
+                              type="button"
+                              class="icon-btn-sm"
+                              style="width: 22px; height: 22px;"
+                              @click="openEditSchedule(sched)"
+                              title="Edit Jadwal"
+                            >
+                              <v-icon icon="mdi-pencil-outline" size="12"></v-icon>
+                            </button>
+                          </div>
+
+                          <div class="font-semibold text-xs text-foreground">{{ sched.className }}</div>
+                          <div class="text-xxs text-muted-foreground mt-0.5">{{ sched.focus }}</div>
+
+                          <div class="d-flex align-center flex-wrap ga-1 mt-2">
+                            <span class="badge" :class="getLanguageBadgeClass(sched.language)">
+                              {{ sched.language }}
+                            </span>
+                            <span class="badge badge-secondary">{{ sched.learningType || 'Reguler' }}</span>
+                            <span
+                              class="badge"
+                              :class="(sched.deliveryMode || 'Offline') === 'Online' ? 'badge-info-light' : 'badge-outline'"
+                            >
+                              {{ (sched.deliveryMode || 'Offline') === 'Online' ? 'Online' : `Offline • ${sched.offlineLocation || 'Wordish Center'}` }}
+                            </span>
+                            <span class="badge badge-warning">{{ sched.quota }}</span>
+                          </div>
+
+                          <div class="timeline-meta-footer">
+                            <span><v-icon icon="mdi-account-tie-outline" size="12" class="mr-0.5"></v-icon>{{ sched.tutorName || 'Belum ditentukan' }}</span>
+                            <span>&bull;</span>
+                            <span>{{ formatShortDate(sched.startDate) }} – {{ formatShortDate(sched.endDate) }}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div v-else class="timeline-empty">
+                      <v-icon icon="mdi-calendar-blank-outline" size="34" class="text-muted-foreground mb-2"></v-icon>
+                      <div class="font-medium text-xs text-foreground">Tidak Ada Kelas Terjadwal</div>
+                      <p class="text-xxs text-muted-foreground mt-1">
+                        Tanggal ini berada di luar rentang tanggal mulai/selesai atau hari libur kelas.
+                      </p>
+                      <button type="button" class="btn-outline btn-xs mt-2" @click="openCreateSchedule">
+                        + Tambah Jadwal
+                      </button>
+                    </div>
+                  </aside>
+                </div>
+              </template>
 
               <div class="table-footer">
-                <span>Menampilkan <strong>{{ filteredSchedules.length }}</strong> dari {{ classesStore.totalSchedules }} slot jadwal</span>
+                <span>Menampilkan <strong>{{ filteredSchedules.length }}</strong> dari {{ classesStore.totalSchedules }} slot jadwal (diurutkan ASC)</span>
                 <span class="font-mono text-xxs">SQLite Table: batch_schedules</span>
               </div>
             </div>
@@ -916,9 +1266,69 @@
         <form @submit.prevent="saveSchedule" class="modal-body space-y-3">
           <div class="row-two-col">
             <div>
+              <label class="form-label">Kelas / Program *</label>
+              <input
+                v-model="scheduleForm.className"
+                type="text"
+                list="wordish-classes-datalist"
+                class="input-shadcn"
+                placeholder="Pilih atau ketik nama kelas"
+                required
+              />
+              <datalist id="wordish-classes-datalist">
+                <option v-for="prog in classesStore.programs" :key="prog.id" :value="prog.title"></option>
+              </datalist>
+            </div>
+            <div>
               <label class="form-label">Jam Belajar *</label>
               <input v-model="scheduleForm.time" type="text" class="input-shadcn" placeholder="18.00 - 19.00" required />
             </div>
+          </div>
+
+          <div class="row-two-col">
+            <div>
+              <label class="form-label">Tipe Pembelajaran *</label>
+              <select v-model="scheduleForm.learningType" class="select-shadcn" required>
+                <option value="Reguler">Reguler</option>
+                <option value="Privat">Privat</option>
+                <option value="Semi Privat">Semi Privat</option>
+                <option value="1-on-1">1-on-1</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Metode Belajar *</label>
+              <select v-model="scheduleForm.deliveryMode" class="select-shadcn" required>
+                <option value="Offline">Offline (Tatap Muka)</option>
+                <option value="Online">Online (Zoom / Meet)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-two-col">
+            <div v-if="scheduleForm.deliveryMode === 'Offline'">
+              <label class="form-label">Lokasi Offline *</label>
+              <select v-model="scheduleForm.offlineLocation" class="select-shadcn" required>
+                <option value="Wordish Center">Wordish Center</option>
+                <option value="Home Visit">Home Visit</option>
+              </select>
+            </div>
+            <div v-else>
+              <label class="form-label">Platform / Lokasi</label>
+              <input type="text" class="input-shadcn" value="Online (Zoom / Google Meet)" disabled />
+            </div>
+
+            <div>
+              <label class="form-label">Tutor / Pengajar *</label>
+              <select v-model="scheduleForm.tutorId" @change="onScheduleTutorChange" class="select-shadcn" required>
+                <option :value="null" disabled>-- Pilih Pengajar --</option>
+                <option v-for="t in classesStore.tutors" :key="t.id" :value="t.id">
+                  {{ t.name }} ({{ t.language }})
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row-two-col">
             <div>
               <label class="form-label">Bahasa Asing *</label>
               <select v-model="scheduleForm.language" class="select-shadcn" required>
@@ -927,25 +1337,35 @@
                 <option value="Inggris">Inggris</option>
               </select>
             </div>
-          </div>
-
-          <div>
-            <label class="form-label">Nama Slot Kelas *</label>
-            <input v-model="scheduleForm.className" type="text" class="input-shadcn" placeholder="Mandarin Teen & Adult" required />
-          </div>
-
-          <div class="row-two-col">
             <div>
-              <label class="form-label">Kategori</label>
+              <label class="form-label">Kategori Usia</label>
               <select v-model="scheduleForm.category" class="select-shadcn">
                 <option value="Kids & Junior">Kids &amp; Junior</option>
                 <option value="Teen & Adult">Teen &amp; Adult</option>
                 <option value="Intensif Kerja LN">Intensif Kerja LN</option>
               </select>
             </div>
+          </div>
+
+          <div class="row-two-col">
+            <div>
+              <label class="form-label">Tanggal Mulai *</label>
+              <input v-model="scheduleForm.startDate" type="date" class="input-shadcn" required />
+            </div>
+            <div>
+              <label class="form-label">Tanggal Selesai *</label>
+              <input v-model="scheduleForm.endDate" type="date" class="input-shadcn" required />
+            </div>
+          </div>
+
+          <div class="row-two-col">
             <div>
               <label class="form-label">Hari Pelaksanaan</label>
               <input v-model="scheduleForm.days" type="text" class="input-shadcn" placeholder="Senin s/d Sabtu" required />
+            </div>
+            <div>
+              <label class="form-label">Kapasitas / Kuota Kursi</label>
+              <input v-model="scheduleForm.quota" type="text" class="input-shadcn" placeholder="Tersisa 2 Kursi" required />
             </div>
           </div>
 
@@ -954,21 +1374,81 @@
             <input v-model="scheduleForm.focus" type="text" class="input-shadcn" placeholder="Percakapan harian, HSK, atau tes EPS-TOPIK" required />
           </div>
 
-          <div class="row-two-col">
-            <div>
-              <label class="form-label">Format Belajar</label>
-              <input v-model="scheduleForm.mode" type="text" class="input-shadcn" placeholder="Offline &bull; Semi-Private" required />
-            </div>
-            <div>
-              <label class="form-label">Kapasitas / Kuota Kursi</label>
-              <input v-model="scheduleForm.quota" type="text" class="input-shadcn" placeholder="Tersisa 2 Kursi" required />
-            </div>
-          </div>
-
           <div class="modal-footer">
             <button type="button" class="btn-ghost btn-sm" @click="scheduleDialog = false">Batal</button>
             <button type="submit" class="btn-primary btn-sm" :disabled="classesStore.saving">
               {{ classesStore.saving ? 'Menyimpan...' : (isEditingSchedule ? 'Perbarui Jadwal' : 'Simpan Jadwal') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </v-dialog>
+
+    <!-- ========================================== -->
+    <!-- DIALOG FORM: KELOLA PENGAJAR (TUTOR MODAL) -->
+    <!-- ========================================== -->
+    <v-dialog v-model="tutorDialog" max-width="580" persistent>
+      <div class="modal-card">
+        <div class="modal-header">
+          <div>
+            <h3 class="modal-title">{{ isEditingTutor ? 'Edit Data Pengajar' : 'Tambah Pengajar Baru' }}</h3>
+            <p class="modal-desc">Simpan profil pengajar/tutor, bahasa keahlian, spesialisasi, dan status aktif mengajar.</p>
+          </div>
+          <button class="icon-btn-sm" @click="tutorDialog = false">
+            <v-icon icon="mdi-close" size="15"></v-icon>
+          </button>
+        </div>
+
+        <form @submit.prevent="saveTutor" class="modal-body space-y-3">
+          <div>
+            <label class="form-label">Nama Lengkap Pengajar *</label>
+            <input v-model="tutorForm.name" type="text" class="input-shadcn" placeholder="Contoh: Laoshi Mei Lin" required />
+          </div>
+
+          <div class="row-two-col">
+            <div>
+              <label class="form-label">Nomor WhatsApp *</label>
+              <input v-model="tutorForm.phone" type="tel" class="input-shadcn" placeholder="08xxxxxxxxxx" required />
+            </div>
+            <div>
+              <label class="form-label">Email Pengajar *</label>
+              <input v-model="tutorForm.email" type="email" class="input-shadcn" placeholder="tutor@wordish.id" required />
+            </div>
+          </div>
+
+          <div class="row-two-col">
+            <div>
+              <label class="form-label">Bahasa yang Diajarkan</label>
+              <select v-model="tutorForm.language" class="select-shadcn">
+                <option value="Mandarin">Bahasa Mandarin</option>
+                <option value="Korea">Bahasa Korea</option>
+                <option value="Inggris">Bahasa Inggris</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label">Status Pengajar</label>
+              <select v-model="tutorForm.status" class="select-shadcn">
+                <option value="Aktif">Aktif</option>
+                <option value="Cuti">Cuti</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="form-label">Spesialisasi / Sertifikasi</label>
+            <input v-model="tutorForm.specialization" type="text" class="input-shadcn" placeholder="Contoh: HSK 1-4 & Business Mandarin" />
+          </div>
+
+          <div>
+            <label class="form-label">Catatan Tambahan (Opsional)</label>
+            <textarea v-model="tutorForm.notes" rows="2" class="input-shadcn" placeholder="Latar belakang pendidikan atau catatan jadwal..."></textarea>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn-ghost btn-sm" @click="tutorDialog = false">Batal</button>
+            <button type="submit" class="btn-primary btn-sm" :disabled="classesStore.saving">
+              {{ classesStore.saving ? 'Menyimpan...' : (isEditingTutor ? 'Perbarui Pengajar' : 'Simpan Pengajar') }}
             </button>
           </div>
         </form>
@@ -1062,6 +1542,8 @@ const currentSectionTitle = computed(() => {
   switch (activeSection.value) {
     case 'students':
       return 'Kelola Data Siswa'
+    case 'tutors':
+      return 'Kelola Pengajar'
     case 'classes':
       return 'Kelola Data Kelas'
     case 'schedules':
@@ -1075,6 +1557,8 @@ const currentSectionBadge = computed(() => {
   switch (activeSection.value) {
     case 'students':
       return `${classesStore.totalStudents} Siswa Terdaftar`
+    case 'tutors':
+      return `${classesStore.totalTutors} Tutor Terdaftar`
     case 'classes':
       return `${classesStore.totalPrograms} Program Aktif`
     case 'schedules':
@@ -1088,12 +1572,14 @@ const currentSectionDesc = computed(() => {
   switch (activeSection.value) {
     case 'students':
       return 'Pantau profil murid, kontak WhatsApp, bahasa yang diambil, serta status keaktifan belajar.'
+    case 'tutors':
+      return 'Kelola data tutor/pengajar Wordish, bahasa keahlian, spesialisasi, dan status aktif mengajar.'
     case 'classes':
       return 'Tambah, ubah tarif promo, level kurikulum, dan atur visibilitas tayang di katalog utama Wordish.'
     case 'schedules':
-      return 'Kelola slot jam belajar, kuota kursi tersisa, dan kategori usia kelas (Kids, Teen, Adult).'
+      return 'Kelola jadwal kelas, jam belajar, tipe pembelajaran, lokasi offline/online, serta penugasan tutor.'
     default:
-      return 'Pusat manajemen terpadu akademik Wordish: data siswa, kelas pelatihan, dan jadwal belajar.'
+      return 'Pusat manajemen terpadu akademik Wordish: data siswa, pengajar, kelas pelatihan, dan jadwal belajar.'
   }
 })
 
@@ -1191,6 +1677,86 @@ async function saveStudent() {
     studentDialog.value = false
   } catch (err) {
     notify(err.message || 'Gagal menyimpan data siswa', 'error')
+  }
+}
+
+// ========================================================
+// 1B. DATA PENGAJAR (TUTORS) LOGIC
+// ========================================================
+const tutorSearch = ref('')
+const tutorLangFilter = ref('all')
+const tutorStatusFilter = ref('all')
+const tutorDialog = ref(false)
+const isEditingTutor = ref(false)
+const editingTutorId = ref(null)
+
+const tutorForm = reactive({
+  name: '',
+  email: '',
+  phone: '',
+  language: 'Mandarin',
+  specialization: '',
+  status: 'Aktif',
+  notes: ''
+})
+
+const filteredTutors = computed(() => {
+  const q = (tutorSearch.value || '').toLowerCase().trim()
+  return (classesStore.tutors || []).filter((t) => {
+    const matchLang = tutorLangFilter.value === 'all' || t.language === tutorLangFilter.value
+    const matchStatus = tutorStatusFilter.value === 'all' || t.status === tutorStatusFilter.value
+    const matchSearch =
+      !q ||
+      t.name.toLowerCase().includes(q) ||
+      (t.phone || '').includes(q) ||
+      (t.email || '').toLowerCase().includes(q) ||
+      (t.specialization || '').toLowerCase().includes(q)
+    return matchLang && matchStatus && matchSearch
+  })
+})
+
+function openCreateTutor() {
+  isEditingTutor.value = false
+  editingTutorId.value = null
+  Object.assign(tutorForm, {
+    name: '',
+    email: '',
+    phone: '',
+    language: 'Mandarin',
+    specialization: '',
+    status: 'Aktif',
+    notes: ''
+  })
+  tutorDialog.value = true
+}
+
+function openEditTutor(t) {
+  isEditingTutor.value = true
+  editingTutorId.value = t.id
+  Object.assign(tutorForm, {
+    name: t.name,
+    email: t.email,
+    phone: t.phone,
+    language: t.language,
+    specialization: t.specialization || '',
+    status: t.status || 'Aktif',
+    notes: t.notes || ''
+  })
+  tutorDialog.value = true
+}
+
+async function saveTutor() {
+  try {
+    if (isEditingTutor.value) {
+      await classesStore.updateTutor(editingTutorId.value, { ...tutorForm })
+      notify('Data pengajar berhasil diperbarui', 'success')
+    } else {
+      await classesStore.addTutor({ ...tutorForm })
+      notify('Pengajar baru berhasil ditambahkan', 'success')
+    }
+    tutorDialog.value = false
+  } catch (err) {
+    notify(err.message || 'Gagal menyimpan data pengajar', 'error')
   }
 }
 
@@ -1331,8 +1897,9 @@ async function handleDuplicateProgram(prog) {
 }
 
 // ========================================================
-// 3. DATA JADWAL LOGIC
+// 3. DATA JADWAL & CALENDAR VIEW LOGIC
 // ========================================================
+const scheduleViewMode = ref('table')
 const scheduleSearch = ref('')
 const scheduleCategoryFilter = ref('all')
 const scheduleDialog = ref(false)
@@ -1347,37 +1914,221 @@ const scheduleForm = reactive({
   categoryBadgeColor: 'teal',
   focus: '',
   days: 'Senin s/d Sabtu',
-  mode: 'Offline • Semi-Private',
-  quota: 'Tersisa 3 Kursi'
+  mode: 'Offline (Wordish Center) • Reguler',
+  quota: 'Tersisa 3 Kursi',
+  startDate: '2026-11-02',
+  endDate: '2026-12-19',
+  learningType: 'Reguler',
+  deliveryMode: 'Offline',
+  offlineLocation: 'Wordish Center',
+  tutorId: null,
+  tutorName: ''
 })
+
+function parseStartMinutes(timeStr) {
+  const match = String(timeStr || '').match(/(\d{1,2})[.:](\d{2})/)
+  if (!match) return 9999
+  return Number(match[1]) * 60 + Number(match[2])
+}
 
 const filteredSchedules = computed(() => {
   const q = (scheduleSearch.value || '').toLowerCase().trim()
-  return (classesStore.batchSchedules || []).filter((s) => {
-    const matchCat = scheduleCategoryFilter.value === 'all' || s.category === scheduleCategoryFilter.value
-    const matchSearch =
-      !q ||
-      s.className.toLowerCase().includes(q) ||
-      (s.focus || '').toLowerCase().includes(q) ||
-      (s.time || '').includes(q) ||
-      (s.language || '').toLowerCase().includes(q)
-    return matchCat && matchSearch
-  })
+  return (classesStore.batchSchedules || [])
+    .filter((s) => {
+      const matchCat = scheduleCategoryFilter.value === 'all' || s.category === scheduleCategoryFilter.value
+      const matchSearch =
+        !q ||
+        s.className.toLowerCase().includes(q) ||
+        (s.focus || '').toLowerCase().includes(q) ||
+        (s.time || '').includes(q) ||
+        (s.language || '').toLowerCase().includes(q)
+      return matchCat && matchSearch
+    })
+    .sort((a, b) => parseStartMinutes(a.time) - parseStartMinutes(b.time))
 })
+
+// --- Calendar State & Helpers ---
+function formatIsoDate(dateObj) {
+  const y = dateObj.getFullYear()
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0')
+  const d = String(dateObj.getDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+const nowDate = new Date()
+const todayIso = formatIsoDate(nowDate)
+const calendarYear = ref(nowDate.getFullYear())
+const calendarMonth = ref(nowDate.getMonth())
+const selectedCalendarDate = ref(todayIso)
+
+const MONTH_NAMES_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+]
+const DAY_NAMES_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
+
+const calendarMonthLabel = computed(() => `${MONTH_NAMES_ID[calendarMonth.value]} ${calendarYear.value}`)
+
+function prevCalendarMonth() {
+  if (calendarMonth.value === 0) {
+    calendarMonth.value = 11
+    calendarYear.value -= 1
+  } else {
+    calendarMonth.value -= 1
+  }
+}
+
+function nextCalendarMonth() {
+  if (calendarMonth.value === 11) {
+    calendarMonth.value = 0
+    calendarYear.value += 1
+  } else {
+    calendarMonth.value += 1
+  }
+}
+
+function goToToday() {
+  const d = new Date()
+  calendarYear.value = d.getFullYear()
+  calendarMonth.value = d.getMonth()
+  selectedCalendarDate.value = formatIsoDate(d)
+}
+
+function doesScheduleMatchDayOfWeek(daysStr, jsDay) {
+  const text = String(daysStr || '').toLowerCase()
+  if (!text) return true
+
+  const dayMap = {
+    minggu: 0,
+    senin: 1,
+    selasa: 2,
+    rabu: 3,
+    kamis: 4,
+    jumat: 5,
+    sabtu: 6
+  }
+
+  // Handle range like "Senin - Sabtu" or "Senin s/d Jumat"
+  const rangeMatch = text.match(/(minggu|senin|selasa|rabu|kamis|jumat|sabtu)\s*(?:-|s\/d|sd|sampai)\s*(minggu|senin|selasa|rabu|kamis|jumat|sabtu)/)
+  if (rangeMatch) {
+    const startIdx = dayMap[rangeMatch[1]]
+    const endIdx = dayMap[rangeMatch[2]]
+    if (startIdx <= endIdx) {
+      return jsDay >= startIdx && jsDay <= endIdx
+    }
+    return jsDay >= startIdx || jsDay <= endIdx
+  }
+
+  // Handle explicit day names listed
+  const mentioned = Object.keys(dayMap).filter((name) => text.includes(name))
+  if (mentioned.length > 0) {
+    return mentioned.some((name) => dayMap[name] === jsDay)
+  }
+
+  return true
+}
+
+function isScheduleActiveOnDate(sched, dateIso, jsDay) {
+  const start = sched.startDate || '2026-11-02'
+  const end = sched.endDate || '2026-12-19'
+  if (dateIso < start || dateIso > end) return false
+  return doesScheduleMatchDayOfWeek(sched.days, jsDay)
+}
+
+const calendarDays = computed(() => {
+  const year = calendarYear.value
+  const month = calendarMonth.value
+  const firstDayOfMonth = new Date(year, month, 1)
+  const lastDayOfMonth = new Date(year, month + 1, 0)
+
+  // Convert JS getDay (0=Sun..6=Sat) to Monday-first index (0=Mon..6=Sun)
+  const startOffset = (firstDayOfMonth.getDay() + 6) % 7
+  const totalDays = lastDayOfMonth.getDate()
+  const totalCells = Math.ceil((startOffset + totalDays) / 7) * 7
+
+  const cells = []
+  for (let i = 0; i < totalCells; i++) {
+    const cellDate = new Date(year, month, 1 - startOffset + i)
+    const iso = formatIsoDate(cellDate)
+    const jsDay = cellDate.getDay()
+    const schedules = filteredSchedules.value.filter((s) => isScheduleActiveOnDate(s, iso, jsDay))
+
+    cells.push({
+      iso,
+      day: cellDate.getDate(),
+      jsDay,
+      isCurrentMonth: cellDate.getMonth() === month,
+      schedules
+    })
+  }
+  return cells
+})
+
+const selectedDateSchedules = computed(() => {
+  const [y, m, d] = selectedCalendarDate.value.split('-').map(Number)
+  if (!y || !m || !d) return []
+  const jsDay = new Date(y, m - 1, d).getDay()
+  return filteredSchedules.value.filter((s) => isScheduleActiveOnDate(s, selectedCalendarDate.value, jsDay))
+})
+
+const selectedDateFormatted = computed(() => {
+  const [y, m, d] = selectedCalendarDate.value.split('-').map(Number)
+  if (!y || !m || !d) return selectedCalendarDate.value
+  const dt = new Date(y, m - 1, d)
+  return `${DAY_NAMES_ID[dt.getDay()]}, ${d} ${MONTH_NAMES_ID[m - 1]} ${y}`
+})
+
+function formatShortDate(iso) {
+  if (!iso) return '-'
+  const parts = String(iso).split('-')
+  if (parts.length !== 3) return iso
+  const [y, m, d] = parts.map(Number)
+  const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+  return `${String(d).padStart(2, '0')} ${shortMonths[(m - 1) % 12]} ${y}`
+}
+
+function getScheduleEventClass(lang) {
+  const l = String(lang || '').toLowerCase()
+  if (l.includes('mandarin')) return 'event-mandarin'
+  if (l.includes('korea')) return 'event-korea'
+  return 'event-inggris'
+}
+
+function getScheduleDotClass(lang) {
+  const l = String(lang || '').toLowerCase()
+  if (l.includes('mandarin')) return 'dot-mandarin'
+  if (l.includes('korea')) return 'dot-korea'
+  return 'dot-inggris'
+}
+
+function onScheduleTutorChange() {
+  const found = (classesStore.tutors || []).find((t) => t.id === scheduleForm.tutorId)
+  if (found) {
+    scheduleForm.tutorName = found.name
+  }
+}
 
 function openCreateSchedule() {
   isEditingSchedule.value = false
   editingScheduleId.value = null
+  const defaultTutor = (classesStore.tutors || [])[0] || null
   Object.assign(scheduleForm, {
     time: '18.00 - 19.00',
-    className: '',
+    className: classesStore.programs[0]?.title || '',
     language: 'Mandarin',
     category: 'Teen & Adult',
     categoryBadgeColor: 'teal',
     focus: 'Percakapan harian & kosakata HSK',
     days: 'Senin s/d Sabtu',
-    mode: 'Offline • Regular',
-    quota: 'Tersisa 4 Kursi'
+    mode: 'Offline (Wordish Center) • Reguler',
+    quota: 'Tersisa 4 Kursi',
+    startDate: selectedCalendarDate.value || '2026-11-02',
+    endDate: '2026-12-19',
+    learningType: 'Reguler',
+    deliveryMode: 'Offline',
+    offlineLocation: 'Wordish Center',
+    tutorId: defaultTutor ? defaultTutor.id : null,
+    tutorName: defaultTutor ? defaultTutor.name : ''
   })
   scheduleDialog.value = true
 }
@@ -1385,6 +2136,9 @@ function openCreateSchedule() {
 function openEditSchedule(sched) {
   isEditingSchedule.value = true
   editingScheduleId.value = sched.id
+  const matchedTutor = (classesStore.tutors || []).find(
+    (t) => t.id === sched.tutorId || t.name === sched.tutorName
+  )
   Object.assign(scheduleForm, {
     time: sched.time,
     className: sched.className,
@@ -1394,18 +2148,35 @@ function openEditSchedule(sched) {
     focus: sched.focus,
     days: sched.days,
     mode: sched.mode,
-    quota: sched.quota
+    quota: sched.quota,
+    startDate: sched.startDate || '2026-11-02',
+    endDate: sched.endDate || '2026-12-19',
+    learningType: sched.learningType || 'Reguler',
+    deliveryMode: sched.deliveryMode || 'Offline',
+    offlineLocation: sched.offlineLocation || 'Wordish Center',
+    tutorId: matchedTutor ? matchedTutor.id : (sched.tutorId ?? null),
+    tutorName: sched.tutorName || (matchedTutor ? matchedTutor.name : '')
   })
   scheduleDialog.value = true
 }
 
 async function saveSchedule() {
   try {
+    onScheduleTutorChange()
+    const locLabel = scheduleForm.deliveryMode === 'Offline'
+      ? `Offline (${scheduleForm.offlineLocation || 'Wordish Center'})`
+      : 'Online'
+    const payload = {
+      ...scheduleForm,
+      offlineLocation: scheduleForm.deliveryMode === 'Offline' ? (scheduleForm.offlineLocation || 'Wordish Center') : '',
+      mode: `${locLabel} • ${scheduleForm.learningType}`
+    }
+
     if (isEditingSchedule.value) {
-      await classesStore.updateSchedule(editingScheduleId.value, { ...scheduleForm })
+      await classesStore.updateSchedule(editingScheduleId.value, payload)
       notify('Jadwal kelas berhasil diperbarui', 'success')
     } else {
-      await classesStore.addSchedule({ ...scheduleForm })
+      await classesStore.addSchedule(payload)
       notify('Slot jadwal baru berhasil ditambahkan', 'success')
     }
     scheduleDialog.value = false
@@ -1424,6 +2195,7 @@ const confirmResetDialog = ref(false)
 function promptDelete(type, item) {
   let label = ''
   if (type === 'student') label = `Siswa: ${item.name}`
+  else if (type === 'tutor') label = `Pengajar: ${item.name}`
   else if (type === 'program') label = `Program: ${item.title}`
   else label = `Jadwal: ${item.className} (${item.time} WIB)`
 
@@ -1441,6 +2213,9 @@ async function confirmDelete() {
     if (deleteTarget.value.type === 'student') {
       await classesStore.deleteStudent(deleteTarget.value.id)
       notify('Data siswa berhasil dihapus', 'warning')
+    } else if (deleteTarget.value.type === 'tutor') {
+      await classesStore.deleteTutor(deleteTarget.value.id)
+      notify('Data pengajar berhasil dihapus', 'warning')
     } else if (deleteTarget.value.type === 'program') {
       await classesStore.deleteProgram(deleteTarget.value.id)
       notify('Program kelas berhasil dihapus', 'warning')
@@ -1485,14 +2260,16 @@ function getLanguageMeta(langId) {
 }
 
 function getLanguageBadgeClass(lang) {
-  if (lang === 'Mandarin') return 'badge-danger-light'
-  if (lang === 'Korea') return 'badge-info-light'
+  const l = String(lang || '').toLowerCase()
+  if (l.includes('mandarin')) return 'badge-danger-light'
+  if (l.includes('korea')) return 'badge-info-light'
   return 'badge-teal-light'
 }
 
 function getLanguageColorClass(lang) {
-  if (lang === 'Mandarin') return 'text-destructive'
-  if (lang === 'Korea') return 'text-primary'
+  const l = String(lang || '').toLowerCase()
+  if (l.includes('mandarin')) return 'text-destructive'
+  if (l.includes('korea')) return 'text-primary'
   return 'text-teal'
 }
 
@@ -1694,6 +2471,14 @@ function formatRupiah(val) {
   justify-content: space-between;
   padding: 14px 0;
   overflow-y: auto;
+  scrollbar-width: none; /* Firefox: sembunyikan scrollbar */
+  -ms-overflow-style: none; /* IE dan Edge */
+}
+
+.sidebar-inner::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera: sembunyikan scrollbar */
+  width: 0;
+  height: 0;
 }
 
 .sidebar-heading {
@@ -1771,13 +2556,26 @@ function formatRupiah(val) {
   line-height: 1.35;
 }
 
-/* MAIN CONTENT (SCROLLS FREELY) */
+/* MAIN CONTENT (SCROLLS FREELY WITH TOUCHPAD, NO VERTICAL SCROLLBAR) */
 .shadcn-content {
   flex: 1;
+  min-width: 0;
+  min-height: 0;
   height: calc(100vh - 54px);
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
   background-color: #f8fafc;
+  /* Sembunyikan scrollbar vertikal namun tetap bisa scroll via touchpad / mousewheel */
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE dan Edge */
+}
+
+.shadcn-content::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Edge, Opera */
+  width: 0;
+  height: 0;
 }
 
 .content-wrapper {
@@ -1862,7 +2660,7 @@ function formatRupiah(val) {
 }
 
 .stat-card {
-  padding: 14px 16px;
+  padding: 18px 20px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
@@ -1882,11 +2680,11 @@ function formatRupiah(val) {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
 
 .stat-title {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: #64748b;
 }
@@ -1896,25 +2694,52 @@ function formatRupiah(val) {
 }
 
 .stat-value {
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   letter-spacing: -0.03em;
   color: #0f172a;
+  margin-bottom: 4px;
 }
 
 .stat-caption {
-  font-size: 11px;
+  font-size: 11.5px;
   color: #64748b;
-  margin-top: 3px;
+  margin-top: 6px;
+  line-height: 1.4;
 }
 
-/* SHADCN CARD */
+/* SHADCN CARD & CARD HEADER */
 .shadcn-card {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   overflow: hidden;
+}
+
+.card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  background-color: #ffffff;
+}
+
+.card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 4px 0;
+  line-height: 1.3;
+}
+
+.card-desc {
+  font-size: 12px;
+  color: #64748b;
+  margin: 0;
+  line-height: 1.45;
 }
 
 /* DATATABLE SINGLE-LINE FILTER TOOLBAR */
@@ -2132,11 +2957,12 @@ textarea.input-shadcn {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  font-size: 13px;
 }
 
 .shadcn-table th {
-  padding: 8px 12px;
-  font-size: 11px;
+  padding: 11px 16px;
+  font-size: 11.5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2147,9 +2973,26 @@ textarea.input-shadcn {
 }
 
 .shadcn-table td {
-  padding: 9px 12px;
+  padding: 12px 16px;
+  font-size: 13px;
+  line-height: 1.45;
   border-bottom: 1px solid #e2e8f0;
   vertical-align: middle;
+}
+
+.shadcn-table td .text-xs {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.shadcn-table td .text-xxs {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.shadcn-table td .badge {
+  font-size: 11.5px;
+  padding: 3px 8px;
 }
 
 .shadcn-table tbody tr:hover {
@@ -2157,12 +3000,12 @@ textarea.input-shadcn {
 }
 
 .table-footer {
-  padding: 8px 12px;
+  padding: 12px 16px;
   border-top: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
 }
 
@@ -2228,24 +3071,27 @@ textarea.input-shadcn {
 }
 
 .modal-header {
-  padding: 14px 18px;
+  padding: 18px 22px;
   border-bottom: 1px solid #e2e8f0;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .modal-title {
-  font-size: 15px;
+  font-size: 15.5px;
   font-weight: 600;
   color: #0f172a;
   margin: 0;
+  line-height: 1.3;
 }
 
 .modal-desc {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #64748b;
-  margin: 2px 0 0 0;
+  margin: 5px 0 0 0;
+  line-height: 1.45;
 }
 
 .modal-body {
@@ -2288,8 +3134,19 @@ textarea.input-shadcn {
   align-items: center;
 }
 
+.text-sm {
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+
+.text-xs {
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
 .text-xxs {
-  font-size: 10px;
+  font-size: 11.5px;
+  line-height: 1.35;
 }
 
 .text-muted-foreground {
@@ -2330,6 +3187,376 @@ textarea.input-shadcn {
 
 .space-y-5 > * + * {
   margin-top: 16px;
+}
+
+/* VIEW TOGGLE GROUP (SHADCN SEGMENTED CONTROL) */
+.view-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  background-color: #f1f5f9;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid #e2e8f0;
+  flex-shrink: 0;
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.view-toggle-btn:hover {
+  color: #0f172a;
+}
+
+.view-toggle-btn.is-active {
+  background-color: #ffffff;
+  color: #0f172a;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+/* CALENDAR VIEW + LINIMASA WORKSPACE */
+.calendar-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  min-height: 540px;
+}
+
+.calendar-main {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e2e8f0;
+}
+
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #ffffff;
+}
+
+.calendar-month-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+  min-width: 120px;
+}
+
+.calendar-legend .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.dot-mandarin {
+  background-color: #ef4444;
+}
+
+.dot-korea {
+  background-color: #0284c7;
+}
+
+.dot-inggris {
+  background-color: #0d9488;
+}
+
+.calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  background-color: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.weekday-cell {
+  padding: 7px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  text-align: center;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 1;
+}
+
+.calendar-cell {
+  min-height: 98px;
+  padding: 6px;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.calendar-cell:nth-child(7n) {
+  border-right: none;
+}
+
+.calendar-cell:hover {
+  background-color: #f8fafc;
+}
+
+.calendar-cell.is-outside {
+  background-color: #f8fafc;
+  opacity: 0.55;
+}
+
+.calendar-cell.is-selected {
+  background-color: #eff6ff;
+  box-shadow: inset 0 0 0 1.5px #004eb2;
+}
+
+.cell-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cell-day-num {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #334155;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+}
+
+.calendar-cell.is-today .cell-day-num {
+  background-color: #004eb2;
+  color: #ffffff;
+}
+
+.cell-count-badge {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #64748b;
+  background-color: #f1f5f9;
+  padding: 1px 5px;
+  border-radius: 9999px;
+}
+
+.cell-events {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.calendar-event-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.calendar-event-pill .event-time {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.calendar-event-pill .event-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event-mandarin {
+  background-color: #fef2f2;
+  color: #b91c1c;
+  border-left: 2px solid #ef4444;
+}
+
+.event-korea {
+  background-color: #f0f9ff;
+  color: #0369a1;
+  border-left: 2px solid #0284c7;
+}
+
+.event-inggris {
+  background-color: #f0fdfa;
+  color: #0f766e;
+  border-left: 2px solid #0d9488;
+}
+
+.cell-more-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #004eb2;
+  padding-left: 4px;
+}
+
+/* RIGHT PANEL: LINIMASA (TIMELINE ASC) */
+.timeline-panel {
+  display: flex;
+  flex-direction: column;
+  background-color: #fcfcfd;
+  max-height: 620px;
+}
+
+.timeline-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #ffffff;
+}
+
+.timeline-date-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 5px 0 0 0;
+  line-height: 1.3;
+}
+
+.timeline-list {
+  padding: 14px 16px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.timeline-list::-webkit-scrollbar {
+  display: none;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 10px;
+  position: relative;
+}
+
+.timeline-item + .timeline-item {
+  margin-top: 10px;
+}
+
+.timeline-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 14px;
+  flex-shrink: 0;
+  padding-top: 6px;
+}
+
+.timeline-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px #ffffff;
+}
+
+.timeline-line {
+  width: 2px;
+  flex: 1;
+  background-color: #e2e8f0;
+  margin-top: 4px;
+  min-height: 24px;
+}
+
+.timeline-card {
+  flex: 1;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.timeline-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.04);
+}
+
+.timeline-time-chip {
+  display: inline-flex;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #004eb2;
+  background-color: #eff6ff;
+  padding: 2px 7px;
+  border-radius: 5px;
+}
+
+.timeline-meta-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 10px;
+  color: #64748b;
+}
+
+.timeline-empty {
+  padding: 40px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+
+@media (max-width: 1150px) {
+  .calendar-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-main {
+    border-right: none;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .timeline-panel {
+    max-height: none;
+  }
 }
 
 /* RESPONSIVE BREAKPOINTS */

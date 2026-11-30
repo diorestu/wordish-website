@@ -21,6 +21,10 @@ import {
   createStudent,
   updateStudent,
   deleteStudent,
+  getAllTutors,
+  createTutor,
+  updateTutor,
+  deleteTutor,
   resetAllToDefaults
 } from './db.js'
 
@@ -284,6 +288,44 @@ const server = http.createServer(async (req, res) => {
         if (!requireAdmin(req, res)) return
         const ok = deleteStudent(id)
         if (!ok) return sendJson(res, 404, { error: 'Data siswa tidak ditemukan' })
+        sendJson(res, 200, { deleted: true })
+        return
+      }
+    }
+
+    // --- TUTORS API ---
+    if (req.method === 'GET' && pathname === '/api/tutors') {
+      sendJson(res, 200, { data: getAllTutors() })
+      return
+    }
+
+    if (req.method === 'POST' && pathname === '/api/tutors') {
+      if (!requireAdmin(req, res)) return
+      const body = await readBody(req)
+      if (!body.name || !body.phone) {
+        sendJson(res, 400, { error: 'Nama dan nomor telepon/WhatsApp pengajar wajib diisi' })
+        return
+      }
+      const created = createTutor(body)
+      sendJson(res, 201, { data: created })
+      return
+    }
+
+    const tutorIdMatch = pathname.match(/^\/api\/tutors\/(\d+)$/)
+    if (tutorIdMatch) {
+      const id = Number(tutorIdMatch[1])
+      if (req.method === 'PUT') {
+        if (!requireAdmin(req, res)) return
+        const body = await readBody(req)
+        const updated = updateTutor(id, body)
+        if (!updated) return sendJson(res, 404, { error: 'Data pengajar tidak ditemukan' })
+        sendJson(res, 200, { data: updated })
+        return
+      }
+      if (req.method === 'DELETE') {
+        if (!requireAdmin(req, res)) return
+        const ok = deleteTutor(id)
+        if (!ok) return sendJson(res, 404, { error: 'Data pengajar tidak ditemukan' })
         sendJson(res, 200, { deleted: true })
         return
       }

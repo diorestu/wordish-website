@@ -59,7 +59,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
 import Lenis from 'lenis'
 import AppNavbar from './components/AppNavbar.vue'
@@ -123,11 +123,24 @@ onMounted(() => {
       }
     }
     requestAnimationFrame(raf)
+
+    if (isAdminRoute.value) {
+      lenis.stop()
+    }
   } catch (err) {
     console.warn('Lenis smooth scroll fallback:', err)
   }
 
   window.addEventListener('scroll', handleScroll, { passive: true })
+})
+
+watch(isAdminRoute, (inAdmin) => {
+  if (!lenis) return
+  if (inAdmin) {
+    lenis.stop()
+  } else {
+    lenis.start()
+  }
 })
 
 onUnmounted(() => {

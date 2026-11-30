@@ -68,6 +68,26 @@ db.exec(`
     mode TEXT NOT NULL,
     modes TEXT NOT NULL DEFAULT '[]',
     quota TEXT NOT NULL,
+    start_date TEXT DEFAULT '',
+    end_date TEXT DEFAULT '',
+    learning_type TEXT DEFAULT 'Reguler',
+    delivery_mode TEXT DEFAULT 'Offline',
+    offline_location TEXT DEFAULT 'Wordish Center',
+    tutor_id INTEGER DEFAULT NULL,
+    tutor_name TEXT DEFAULT '',
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS tutors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    language TEXT NOT NULL,
+    specialization TEXT DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'Aktif',
+    notes TEXT DEFAULT '',
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
@@ -88,6 +108,37 @@ db.exec(`
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
 `)
+
+// Safe schema migration for existing SQLite databases
+const scheduleCols = db.prepare('PRAGMA table_info(batch_schedules)').all().map((c) => c.name)
+if (!scheduleCols.includes('start_date')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN start_date TEXT DEFAULT ''")
+}
+if (!scheduleCols.includes('end_date')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN end_date TEXT DEFAULT ''")
+}
+if (!scheduleCols.includes('learning_type')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN learning_type TEXT DEFAULT 'Reguler'")
+}
+if (!scheduleCols.includes('delivery_mode')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN delivery_mode TEXT DEFAULT 'Offline'")
+}
+if (!scheduleCols.includes('offline_location')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN offline_location TEXT DEFAULT 'Wordish Center'")
+}
+if (!scheduleCols.includes('tutor_id')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN tutor_id INTEGER DEFAULT NULL")
+}
+if (!scheduleCols.includes('tutor_name')) {
+  db.exec("ALTER TABLE batch_schedules ADD COLUMN tutor_name TEXT DEFAULT ''")
+}
+// Backfill empty dates & defaults on existing schedule rows
+db.prepare("UPDATE batch_schedules SET start_date = '2026-11-02' WHERE start_date IS NULL OR start_date = ''").run()
+db.prepare("UPDATE batch_schedules SET end_date = '2026-12-19' WHERE end_date IS NULL OR end_date = ''").run()
+db.prepare("UPDATE batch_schedules SET learning_type = 'Reguler' WHERE learning_type IS NULL OR learning_type = ''").run()
+db.prepare("UPDATE batch_schedules SET delivery_mode = 'Offline' WHERE delivery_mode IS NULL OR delivery_mode = ''").run()
+db.prepare("UPDATE batch_schedules SET offline_location = 'Wordish Center' WHERE (offline_location IS NULL OR offline_location = '') AND delivery_mode = 'Offline'").run()
+db.prepare("UPDATE batch_schedules SET tutor_name = CASE WHEN lower(language) LIKE '%mandarin%' THEN 'Laoshi Mei Lin' WHEN lower(language) LIKE '%korea%' THEN 'Ssaem Ji-Hoon Park' ELSE 'Coach Sarah Wijaya' END WHERE tutor_name IS NULL OR tutor_name = ''").run()
 
 function computeDiscount(originalPrice, price, fallback = 0) {
   const orig = Number(originalPrice) || 0
@@ -121,6 +172,8 @@ function mapProgramRow(row) {
 
 function mapScheduleRow(row) {
   if (!row) return null
+  const deliveryMode = row.delivery_mode || 'Offline'
+  const offlineLocation = deliveryMode === 'Offline' ? (row.offline_location || 'Wordish Center') : ''
   return {
     id: row.id,
     time: row.time,
@@ -134,7 +187,30 @@ function mapScheduleRow(row) {
     days: row.days,
     mode: row.mode,
     modes: JSON.parse(row.modes || '[]'),
-    quota: row.quota
+    quota: row.quota,
+    startDate: row.start_date || '2026-11-02',
+    endDate: row.end_date || '2026-12-19',
+    learningType: row.learning_type || 'Reguler',
+    deliveryMode,
+    offlineLocation,
+    tutorId: row.tutor_id ?? null,
+    tutorName: row.tutor_name || ''
+  }
+}
+
+function mapTutorRow(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    language: row.language,
+    specialization: row.specialization || '',
+    status: row.status || 'Aktif',
+    notes: row.notes || '',
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
   }
 }
 
@@ -192,11 +268,31 @@ function seedSchedules() {
   const insert = db.prepare(`
     INSERT INTO batch_schedules (
       id, time, time_label, class_name, language, category,
-      category_badge_color, age_group, focus, days, mode, modes, quota
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      category_badge_color, age_group, focus, days, mode, modes, quota,
+      start_date, end_date, learning_type, delivery_mode, offline_location, tutor_id, tutor_name
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `)
 
-  defaultSchedules.forEach((s) => {
+  const defaultRanges = [
+    ['2026-11-02', '2026-12-19'],
+    ['2026-11-02', '2026-12-19'],
+    ['2026-11-09', '2026-12-26'],
+    ['2026-11-09', '2026-12-26'],
+    ['2026-11-16', '2026-12-30'],
+    ['2026-11-16', '2026-12-30'],
+    ['2026-11-23', '2026-12-31'],
+    ['2026-11-02', '2026-12-18']
+  ]
+
+  const defaultTypes = ['Reguler', 'Semi Privat', 'Reguler', 'Privat', 'Semi Privat', 'Reguler', '1-on-1', 'Reguler']
+  const defaultDelivery = ['Offline', 'Offline', 'Online', 'Offline', 'Offline', 'Online', 'Offline', 'Offline']
+  const defaultLocations = ['Wordish Center', 'Home Visit', '', 'Wordish Center', 'Wordish Center', '', 'Home Visit', 'Wordish Center']
+
+  defaultSchedules.forEach((s, idx) => {
+    const [fallbackStart, fallbackEnd] = defaultRanges[idx % defaultRanges.length]
+    const langLower = String(s.language || '').toLowerCase()
+    const tutorId = langLower.includes('mandarin') ? 1 : (langLower.includes('korea') ? 3 : 5)
+    const tutorName = langLower.includes('mandarin') ? 'Laoshi Mei Lin' : (langLower.includes('korea') ? 'Ssaem Ji-Hoon Park' : 'Coach Sarah Wijaya')
     insert.run(
       s.id,
       s.time,
@@ -210,8 +306,83 @@ function seedSchedules() {
       s.days || '',
       s.mode || '',
       JSON.stringify(Array.isArray(s.modes) ? s.modes : []),
-      s.quota || ''
+      s.quota || '',
+      s.startDate || fallbackStart,
+      s.endDate || fallbackEnd,
+      s.learningType || defaultTypes[idx % defaultTypes.length],
+      s.deliveryMode || defaultDelivery[idx % defaultDelivery.length],
+      s.offlineLocation ?? defaultLocations[idx % defaultLocations.length],
+      s.tutorId || tutorId,
+      s.tutorName || tutorName
     )
+  })
+}
+
+function seedTutors() {
+  const defaultTutors = [
+    {
+      name: 'Laoshi Mei Lin',
+      email: 'meilin@wordish.id',
+      phone: '081234001101',
+      language: 'Mandarin',
+      specialization: 'HSK 1 - 4 & Mandarin Kids / Bisnis',
+      status: 'Aktif',
+      notes: 'Lulusan Beijing Language & Culture University.'
+    },
+    {
+      name: 'Laoshi Kevin Tanoto',
+      email: 'kevin.tanoto@wordish.id',
+      phone: '081234001102',
+      language: 'Mandarin',
+      specialization: 'Business Mandarin & Percakapan Kerja Taiwan',
+      status: 'Aktif',
+      notes: 'Berpengalaman 6 tahun mengajar kelas eksekutif & pekerja migran.'
+    },
+    {
+      name: 'Ssaem Ji-Hoon Park',
+      email: 'jihoon@wordish.id',
+      phone: '081234002201',
+      language: 'Korea',
+      specialization: 'EPS-TOPIK G to G Korea & TOPIK II',
+      status: 'Aktif',
+      notes: 'Native tutor & pembimbing simulasi CBT HRD Korea.'
+    },
+    {
+      name: 'Ssaem Ayu Lestari',
+      email: 'ayu.lestari@wordish.id',
+      phone: '081234002202',
+      language: 'Korea',
+      specialization: 'Hangeul Dasar & Percakapan Harian',
+      status: 'Aktif',
+      notes: 'Alumni Hankuk University of Foreign Studies.'
+    },
+    {
+      name: 'Coach Sarah Wijaya',
+      email: 'sarah.w@wordish.id',
+      phone: '081234003301',
+      language: 'Inggris',
+      specialization: 'IELTS / TOEFL iBT & Fluency Speaking',
+      status: 'Aktif',
+      notes: 'Skor IELTS 8.5, spesialis kelas remaja & dewasa.'
+    },
+    {
+      name: 'Coach Daniel Pratama',
+      email: 'daniel.p@wordish.id',
+      phone: '081234003302',
+      language: 'Inggris',
+      specialization: 'English Kids & Junior, Business Communication',
+      status: 'Cuti',
+      notes: 'Sedang tugas pelatihan kurikulum hingga akhir bulan.'
+    }
+  ]
+
+  const insert = db.prepare(`
+    INSERT INTO tutors (name, email, phone, language, specialization, status, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `)
+
+  defaultTutors.forEach((t) => {
+    insert.run(t.name, t.email, t.phone, t.language, t.specialization, t.status, t.notes)
   })
 }
 
@@ -322,6 +493,10 @@ export function ensureSeeded() {
   const studentCount = db.prepare('SELECT COUNT(*) AS count FROM students').get().count
   if (studentCount === 0) {
     seedStudents()
+  }
+  const tutorCount = db.prepare('SELECT COUNT(*) AS count FROM tutors').get().count
+  if (tutorCount === 0) {
+    seedTutors()
   }
 }
 
@@ -527,17 +702,33 @@ export function deleteProgram(id) {
 }
 
 export function getAllSchedules() {
-  const rows = db.prepare('SELECT * FROM batch_schedules ORDER BY id ASC').all()
+  const rows = db.prepare('SELECT * FROM batch_schedules ORDER BY time ASC, id ASC').all()
   return rows.map(mapScheduleRow)
+}
+
+function computeScheduleModeText(payload, fallback = '') {
+  const delivery = payload.deliveryMode || 'Offline'
+  const learning = payload.learningType || 'Reguler'
+  if (delivery === 'Online') {
+    return `Online • ${learning}`
+  }
+  const loc = payload.offlineLocation || 'Wordish Center'
+  return `Offline (${loc}) • ${learning}` || fallback
 }
 
 export function createSchedule(payload) {
   const timeLabel = payload.time ? `${payload.time} WIB` : (payload.timeLabel || '')
+  const deliveryMode = payload.deliveryMode || 'Offline'
+  const offlineLocation = deliveryMode === 'Offline' ? (payload.offlineLocation || 'Wordish Center') : ''
+  const learningType = payload.learningType || 'Reguler'
+  const modeText = payload.mode || computeScheduleModeText({ deliveryMode, offlineLocation, learningType })
+
   const info = db.prepare(`
     INSERT INTO batch_schedules (
       time, time_label, class_name, language, category,
-      category_badge_color, age_group, focus, days, mode, modes, quota
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      category_badge_color, age_group, focus, days, mode, modes, quota,
+      start_date, end_date, learning_type, delivery_mode, offline_location, tutor_id, tutor_name
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     payload.time,
     timeLabel,
@@ -548,9 +739,16 @@ export function createSchedule(payload) {
     payload.ageGroup || '',
     payload.focus || '',
     payload.days || '',
-    payload.mode || '',
+    modeText,
     JSON.stringify(Array.isArray(payload.modes) ? payload.modes : []),
-    payload.quota || ''
+    payload.quota || '',
+    payload.startDate || '2026-11-02',
+    payload.endDate || '2026-12-19',
+    learningType,
+    deliveryMode,
+    offlineLocation,
+    payload.tutorId ?? null,
+    payload.tutorName || ''
   )
 
   return mapScheduleRow(db.prepare('SELECT * FROM batch_schedules WHERE id = ?').get(info.lastInsertRowid))
@@ -562,6 +760,12 @@ export function updateSchedule(id, payload) {
 
   const time = payload.time ?? existing.time
   const timeLabel = payload.time ? `${payload.time} WIB` : existing.time_label
+  const deliveryMode = payload.deliveryMode ?? existing.delivery_mode ?? 'Offline'
+  const offlineLocation = deliveryMode === 'Offline'
+    ? (payload.offlineLocation ?? existing.offline_location ?? 'Wordish Center')
+    : ''
+  const learningType = payload.learningType ?? existing.learning_type ?? 'Reguler'
+  const modeText = computeScheduleModeText({ deliveryMode, offlineLocation, learningType }, existing.mode)
 
   db.prepare(`
     UPDATE batch_schedules SET
@@ -577,6 +781,13 @@ export function updateSchedule(id, payload) {
       mode = ?,
       modes = ?,
       quota = ?,
+      start_date = ?,
+      end_date = ?,
+      learning_type = ?,
+      delivery_mode = ?,
+      offline_location = ?,
+      tutor_id = ?,
+      tutor_name = ?,
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `).run(
@@ -589,9 +800,16 @@ export function updateSchedule(id, payload) {
     payload.ageGroup ?? existing.age_group,
     payload.focus ?? existing.focus,
     payload.days ?? existing.days,
-    payload.mode ?? existing.mode,
+    payload.mode || modeText,
     payload.modes !== undefined ? JSON.stringify(payload.modes) : existing.modes,
     payload.quota ?? existing.quota,
+    payload.startDate ?? existing.start_date,
+    payload.endDate ?? existing.end_date,
+    learningType,
+    deliveryMode,
+    offlineLocation,
+    payload.tutorId !== undefined ? payload.tutorId : existing.tutor_id,
+    payload.tutorName !== undefined ? payload.tutorName : existing.tutor_name,
     id
   )
 
@@ -665,15 +883,72 @@ export function deleteStudent(id) {
   return info.changes > 0
 }
 
+// --- TUTORS CRUD ---
+export function getAllTutors() {
+  const rows = db.prepare('SELECT * FROM tutors ORDER BY id ASC').all()
+  return rows.map(mapTutorRow)
+}
+
+export function createTutor(payload) {
+  const info = db.prepare(`
+    INSERT INTO tutors (name, email, phone, language, specialization, status, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payload.name,
+    payload.email || '',
+    payload.phone,
+    payload.language || 'Mandarin',
+    payload.specialization || '',
+    payload.status || 'Aktif',
+    payload.notes || ''
+  )
+  return mapTutorRow(db.prepare('SELECT * FROM tutors WHERE id = ?').get(info.lastInsertRowid))
+}
+
+export function updateTutor(id, payload) {
+  const existing = db.prepare('SELECT * FROM tutors WHERE id = ?').get(id)
+  if (!existing) return null
+
+  db.prepare(`
+    UPDATE tutors SET
+      name = ?,
+      email = ?,
+      phone = ?,
+      language = ?,
+      specialization = ?,
+      status = ?,
+      notes = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    payload.name ?? existing.name,
+    payload.email ?? existing.email,
+    payload.phone ?? existing.phone,
+    payload.language ?? existing.language,
+    payload.specialization ?? existing.specialization,
+    payload.status ?? existing.status,
+    payload.notes ?? existing.notes,
+    id
+  )
+  return mapTutorRow(db.prepare('SELECT * FROM tutors WHERE id = ?').get(id))
+}
+
+export function deleteTutor(id) {
+  const info = db.prepare('DELETE FROM tutors WHERE id = ?').run(id)
+  return info.changes > 0
+}
+
 export function resetAllToDefaults() {
-  db.exec('DELETE FROM programs; DELETE FROM batch_schedules; DELETE FROM students; DELETE FROM sqlite_sequence WHERE name IN ("batch_schedules", "students");')
+  db.exec('DELETE FROM programs; DELETE FROM batch_schedules; DELETE FROM students; DELETE FROM tutors; DELETE FROM sqlite_sequence WHERE name IN ("batch_schedules", "students", "tutors");')
   seedPrograms()
+  seedTutors()
   seedSchedules()
   seedStudents()
   return {
     programs: getAllPrograms(),
     batchSchedules: getAllSchedules(),
-    students: getAllStudents()
+    students: getAllStudents(),
+    tutors: getAllTutors()
   }
 }
 

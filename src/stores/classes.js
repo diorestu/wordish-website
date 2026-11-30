@@ -53,6 +53,7 @@ export const useClassesStore = defineStore('classes', {
     programs: cloneData(fallbackPrograms).map(normalizeProgram),
     batchSchedules: cloneData(fallbackSchedules),
     students: [],
+    tutors: [],
     loading: false,
     saving: false,
     dbConnected: false,
@@ -65,7 +66,10 @@ export const useClassesStore = defineStore('classes', {
     activeProgramsCount: (state) => state.programs.filter((p) => p.isActive !== false).length,
     totalSchedules: (state) => state.batchSchedules.length,
     totalStudents: (state) => state.students.length,
-    activeStudentsCount: (state) => state.students.filter((s) => s.status === 'Aktif').length
+    activeStudentsCount: (state) => state.students.filter((s) => s.status === 'Aktif').length,
+    totalTutors: (state) => state.tutors.length,
+    activeTutorsCount: (state) => state.tutors.filter((t) => t.status === 'Aktif').length,
+    activeTutors: (state) => state.tutors.filter((t) => t.status === 'Aktif')
   },
 
   actions: {
@@ -73,14 +77,16 @@ export const useClassesStore = defineStore('classes', {
       this.loading = true
       this.lastError = null
       try {
-        const [progRes, schedRes, stuRes] = await Promise.all([
+        const [progRes, schedRes, stuRes, tutorRes] = await Promise.all([
           apiRequest('/api/programs'),
           apiRequest('/api/schedules'),
-          apiRequest('/api/students').catch(() => ({ data: [] }))
+          apiRequest('/api/students').catch(() => ({ data: [] })),
+          apiRequest('/api/tutors').catch(() => ({ data: [] }))
         ])
         this.programs = (progRes.data || []).map(normalizeProgram)
         this.batchSchedules = schedRes.data || []
         this.students = stuRes.data || []
+        this.tutors = tutorRes.data || []
         this.dbConnected = true
       } catch (err) {
         this.dbConnected = false
@@ -326,6 +332,71 @@ export const useClassesStore = defineStore('classes', {
       }
     },
 
+    // --- DATA PENGAJAR (TUTORS) CRUD ---
+    async addTutor(payload) {
+      this.saving = true
+      this.lastError = null
+      try {
+        const res = await apiRequest('/api/tutors', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        })
+        const created = res.data
+        this.tutors.push(created)
+        this.dbConnected = true
+        return created
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async updateTutor(id, payload) {
+      this.saving = true
+      this.lastError = null
+      try {
+        const res = await apiRequest(`/api/tutors/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        })
+        const updated = res.data
+        const idx = this.tutors.findIndex((t) => t.id === id)
+        if (idx !== -1) {
+          this.tutors[idx] = updated
+        }
+        this.dbConnected = true
+        return updated
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async deleteTutor(id) {
+      this.saving = true
+      this.lastError = null
+      try {
+        await apiRequest(`/api/tutors/${encodeURIComponent(id)}`, {
+          method: 'DELETE'
+        })
+        const idx = this.tutors.findIndex((t) => t.id === id)
+        if (idx !== -1) {
+          this.tutors.splice(idx, 1)
+        }
+        this.dbConnected = true
+        return true
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
     // --- RESET ---
     async resetToDefaults() {
       this.saving = true
@@ -337,6 +408,7 @@ export const useClassesStore = defineStore('classes', {
         this.programs = (res.data?.programs || []).map(normalizeProgram)
         this.batchSchedules = res.data?.batchSchedules || []
         this.students = res.data?.students || []
+        this.tutors = res.data?.tutors || []
         this.dbConnected = true
       } catch (err) {
         this.lastError = err.message

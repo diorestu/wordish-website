@@ -90,10 +90,10 @@ const routes = [
   },
   {
     path: '/admin',
-    alias: ['/admin/kelas', '/admin/siswa', '/admin/jadwal'],
+    alias: ['/admin/kelas', '/admin/siswa', '/admin/jadwal', '/admin/pengajar'],
     name: 'AdminClasses',
     component: () => import('../views/AdminClassesView.vue'),
-    meta: { title: 'Admin Panel Wordish — Kelola Siswa, Kelas & Jadwal', requiresAdmin: true, robots: 'noindex, nofollow' }
+    meta: { title: 'Admin Panel Wordish — Kelola Siswa, Pengajar, Kelas & Jadwal', requiresAdmin: true, robots: 'noindex, nofollow' }
   },
   {
     path: '/contact',
