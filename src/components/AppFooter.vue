@@ -175,6 +175,11 @@
           <span>Lembaga Pelatihan Bahasa Asing</span>
           <span>•</span>
           <span>Standar HSK • EPS-TOPIK • CEFR</span>
+          <span>•</span>
+          <router-link to="/admin" class="footer-link d-inline-flex align-center ga-1" style="opacity: 0.7;">
+            <v-icon icon="mdi-shield-lock-outline" size="14"></v-icon>
+            Admin Panel
+          </router-link>
         </div>
       </div>
     </v-container>

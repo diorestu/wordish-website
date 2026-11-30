@@ -52,6 +52,7 @@ export const useClassesStore = defineStore('classes', {
   state: () => ({
     programs: cloneData(fallbackPrograms).map(normalizeProgram),
     batchSchedules: cloneData(fallbackSchedules),
+    students: [],
     loading: false,
     saving: false,
     dbConnected: false,
@@ -62,7 +63,9 @@ export const useClassesStore = defineStore('classes', {
     activePrograms: (state) => state.programs.filter((p) => p.isActive !== false),
     totalPrograms: (state) => state.programs.length,
     activeProgramsCount: (state) => state.programs.filter((p) => p.isActive !== false).length,
-    totalSchedules: (state) => state.batchSchedules.length
+    totalSchedules: (state) => state.batchSchedules.length,
+    totalStudents: (state) => state.students.length,
+    activeStudentsCount: (state) => state.students.filter((s) => s.status === 'Aktif').length
   },
 
   actions: {
@@ -70,12 +73,14 @@ export const useClassesStore = defineStore('classes', {
       this.loading = true
       this.lastError = null
       try {
-        const [progRes, schedRes] = await Promise.all([
+        const [progRes, schedRes, stuRes] = await Promise.all([
           apiRequest('/api/programs'),
-          apiRequest('/api/schedules')
+          apiRequest('/api/schedules'),
+          apiRequest('/api/students').catch(() => ({ data: [] }))
         ])
         this.programs = (progRes.data || []).map(normalizeProgram)
         this.batchSchedules = schedRes.data || []
+        this.students = stuRes.data || []
         this.dbConnected = true
       } catch (err) {
         this.dbConnected = false
@@ -256,6 +261,71 @@ export const useClassesStore = defineStore('classes', {
       }
     },
 
+    // --- DATA SISWA CRUD ---
+    async addStudent(payload) {
+      this.saving = true
+      this.lastError = null
+      try {
+        const res = await apiRequest('/api/students', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        })
+        const created = res.data
+        this.students.unshift(created)
+        this.dbConnected = true
+        return created
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async updateStudent(id, payload) {
+      this.saving = true
+      this.lastError = null
+      try {
+        const res = await apiRequest(`/api/students/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        })
+        const updated = res.data
+        const idx = this.students.findIndex((s) => s.id === id)
+        if (idx !== -1) {
+          this.students[idx] = updated
+        }
+        this.dbConnected = true
+        return updated
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async deleteStudent(id) {
+      this.saving = true
+      this.lastError = null
+      try {
+        await apiRequest(`/api/students/${encodeURIComponent(id)}`, {
+          method: 'DELETE'
+        })
+        const idx = this.students.findIndex((s) => s.id === id)
+        if (idx !== -1) {
+          this.students.splice(idx, 1)
+        }
+        this.dbConnected = true
+        return true
+      } catch (err) {
+        this.lastError = err.message
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
     // --- RESET ---
     async resetToDefaults() {
       this.saving = true
@@ -266,6 +336,7 @@ export const useClassesStore = defineStore('classes', {
         })
         this.programs = (res.data?.programs || []).map(normalizeProgram)
         this.batchSchedules = res.data?.batchSchedules || []
+        this.students = res.data?.students || []
         this.dbConnected = true
       } catch (err) {
         this.lastError = err.message

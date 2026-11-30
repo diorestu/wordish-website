@@ -71,6 +71,22 @@ db.exec(`
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     updated_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS students (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    language TEXT NOT NULL,
+    program_title TEXT NOT NULL,
+    class_mode TEXT NOT NULL DEFAULT 'Regular Class',
+    schedule TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'Aktif',
+    notes TEXT DEFAULT '',
+    enrolled_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+  );
 `)
 
 function computeDiscount(originalPrice, price, fallback = 0) {
@@ -119,6 +135,25 @@ function mapScheduleRow(row) {
     mode: row.mode,
     modes: JSON.parse(row.modes || '[]'),
     quota: row.quota
+  }
+}
+
+function mapStudentRow(row) {
+  if (!row) return null
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    phone: row.phone,
+    language: row.language,
+    programTitle: row.program_title,
+    classMode: row.class_mode,
+    schedule: row.schedule,
+    status: row.status,
+    notes: row.notes || '',
+    enrolledAt: row.enrolled_at || row.created_at,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at
   }
 }
 
@@ -180,6 +215,97 @@ function seedSchedules() {
   })
 }
 
+function seedStudents() {
+  const defaultStudents = [
+    {
+      name: 'Ni Putu Ayu Pratiwi',
+      email: 'ayu.pratiwi@gmail.com',
+      phone: '081234567890',
+      language: 'Mandarin',
+      programTitle: 'Mandarin Dasar HSK 1 Komprehensif',
+      classMode: 'Regular Class',
+      schedule: '18.00 - 19.00 WIB (Senin - Sabtu)',
+      status: 'Aktif',
+      notes: 'Persiapan beasiswa S1 Shanghai University.'
+    },
+    {
+      name: 'I Made Bagus Wicaksana',
+      email: 'bagus.wicaksana@gmail.com',
+      phone: '081987654321',
+      language: 'Korea',
+      programTitle: 'EPS-TOPIK Intensif Kerja G to G Korsel',
+      classMode: 'Semi-Private',
+      schedule: '09.00 - 12.00 WIB (Senin - Jumat)',
+      status: 'Aktif',
+      notes: 'Target kelulusan kuota manufaktur Korsel 2026.'
+    },
+    {
+      name: 'Kadek Dwi Cahyani',
+      email: 'dwi.cahyani@yahoo.com',
+      phone: '087812345678',
+      language: 'Inggris',
+      programTitle: 'English Fluency & Daily Conversation',
+      classMode: 'Online Class',
+      schedule: '19.00 - 20.00 WIB (Senin - Sabtu)',
+      status: 'Aktif',
+      notes: 'Peningkatan kemampuan komunikasi kerja remote.'
+    },
+    {
+      name: 'I Gede Aditya Pratama',
+      email: 'aditya.pratama@outlook.com',
+      phone: '085712349876',
+      language: 'Mandarin',
+      programTitle: 'Mandarin Junior & Anak Ceria (Kids)',
+      classMode: 'Private Class',
+      schedule: '14.00 - 15.00 WIB (Senin - Sabtu)',
+      status: 'Aktif',
+      notes: 'Kelas private intensif 1-on-1 bersama Laoshi.'
+    },
+    {
+      name: 'Komang Sarah Anggreni',
+      email: 'sarah.anggreni@gmail.com',
+      phone: '082145678912',
+      language: 'Inggris',
+      programTitle: 'IELTS / TOEFL iBT Intensive Booster',
+      classMode: 'Semi-Private',
+      schedule: '17.00 - 18.00 WIB (Senin - Sabtu)',
+      status: 'Cuti',
+      notes: 'Cuti 2 minggu karena ujian akhir semester.'
+    },
+    {
+      name: 'Wayan Hendra Gunawan',
+      email: 'hendra.gunawan@gmail.com',
+      phone: '081398761234',
+      language: 'Korea',
+      programTitle: 'Bahasa Korea Hangeul & Percakapan Harian',
+      classMode: 'Regular Class',
+      schedule: '18.00 - 19.00 WIB (Senin - Sabtu)',
+      status: 'Selesai',
+      notes: 'Telah lulus ujian akhir level 1 dengan nilai A.'
+    }
+  ]
+
+  const insert = db.prepare(`
+    INSERT INTO students (
+      name, email, phone, language, program_title, class_mode, schedule, status, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+
+  defaultStudents.forEach((st) => {
+    insert.run(
+      st.name,
+      st.email,
+      st.phone,
+      st.language,
+      st.programTitle,
+      st.classMode,
+      st.schedule,
+      st.status,
+      st.notes
+    )
+  })
+}
+
 export function ensureSeeded() {
   const adminCount = db.prepare('SELECT COUNT(*) AS count FROM admin_users').get().count
   if (adminCount === 0) {
@@ -192,6 +318,10 @@ export function ensureSeeded() {
   const schedCount = db.prepare('SELECT COUNT(*) AS count FROM batch_schedules').get().count
   if (schedCount === 0) {
     seedSchedules()
+  }
+  const studentCount = db.prepare('SELECT COUNT(*) AS count FROM students').get().count
+  if (studentCount === 0) {
+    seedStudents()
   }
 }
 
@@ -473,13 +603,77 @@ export function deleteSchedule(id) {
   return info.changes > 0
 }
 
+// --- STUDENTS CRUD ---
+export function getAllStudents() {
+  const rows = db.prepare('SELECT * FROM students ORDER BY id DESC').all()
+  return rows.map(mapStudentRow)
+}
+
+export function createStudent(payload) {
+  const info = db.prepare(`
+    INSERT INTO students (
+      name, email, phone, language, program_title, class_mode, schedule, status, notes
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    payload.name,
+    payload.email,
+    payload.phone,
+    payload.language || 'Mandarin',
+    payload.programTitle || 'Program Bahasa',
+    payload.classMode || 'Regular Class',
+    payload.schedule || '',
+    payload.status || 'Aktif',
+    payload.notes || ''
+  )
+  return mapStudentRow(db.prepare('SELECT * FROM students WHERE id = ?').get(info.lastInsertRowid))
+}
+
+export function updateStudent(id, payload) {
+  const existing = db.prepare('SELECT * FROM students WHERE id = ?').get(id)
+  if (!existing) return null
+
+  db.prepare(`
+    UPDATE students SET
+      name = ?,
+      email = ?,
+      phone = ?,
+      language = ?,
+      program_title = ?,
+      class_mode = ?,
+      schedule = ?,
+      status = ?,
+      notes = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `).run(
+    payload.name ?? existing.name,
+    payload.email ?? existing.email,
+    payload.phone ?? existing.phone,
+    payload.language ?? existing.language,
+    payload.programTitle ?? existing.program_title,
+    payload.classMode ?? existing.class_mode,
+    payload.schedule ?? existing.schedule,
+    payload.status ?? existing.status,
+    payload.notes ?? existing.notes,
+    id
+  )
+  return mapStudentRow(db.prepare('SELECT * FROM students WHERE id = ?').get(id))
+}
+
+export function deleteStudent(id) {
+  const info = db.prepare('DELETE FROM students WHERE id = ?').run(id)
+  return info.changes > 0
+}
+
 export function resetAllToDefaults() {
-  db.exec('DELETE FROM programs; DELETE FROM batch_schedules; DELETE FROM sqlite_sequence WHERE name="batch_schedules";')
+  db.exec('DELETE FROM programs; DELETE FROM batch_schedules; DELETE FROM students; DELETE FROM sqlite_sequence WHERE name IN ("batch_schedules", "students");')
   seedPrograms()
   seedSchedules()
+  seedStudents()
   return {
     programs: getAllPrograms(),
-    batchSchedules: getAllSchedules()
+    batchSchedules: getAllSchedules(),
+    students: getAllStudents()
   }
 }
 

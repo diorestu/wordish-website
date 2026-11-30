@@ -1,10 +1,10 @@
 <template>
   <v-app>
-    <!-- Main Top Navigation -->
-    <AppNavbar />
+    <!-- Main Top Navigation (Disembunyikan di halaman Admin) -->
+    <AppNavbar v-if="!isAdminRoute" />
 
     <!-- Main Dynamic Route View -->
-    <v-main class="bg-grey-lighten-5">
+    <v-main :class="isAdminRoute ? 'pa-0' : 'bg-grey-lighten-5'">
       <router-view v-slot="{ Component }">
         <transition name="fade" mode="out-in">
           <component :is="Component" />
@@ -12,11 +12,11 @@
       </router-view>
     </v-main>
 
-    <!-- Global App Footer -->
-    <AppFooter />
+    <!-- Global App Footer (Disembunyikan di halaman Admin) -->
+    <AppFooter v-if="!isAdminRoute" />
 
     <!-- Global Floating Action Buttons (WhatsApp & Scroll To Top) -->
-    <div class="floating-actions-container">
+    <div v-if="!isAdminRoute" class="floating-actions-container">
       <!-- Scroll To Top Button -->
       <transition name="fab-slide">
         <v-btn
@@ -50,14 +50,17 @@
     </div>
 
     <!-- Global Dialogs & Drawers -->
-    <AuthDialog />
-    <CartDrawer />
-    <CookieConsent />
+    <template v-if="!isAdminRoute">
+      <AuthDialog />
+      <CartDrawer />
+      <CookieConsent />
+    </template>
   </v-app>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute } from 'vue-router'
 import Lenis from 'lenis'
 import AppNavbar from './components/AppNavbar.vue'
 import AppFooter from './components/AppFooter.vue'
@@ -66,6 +69,9 @@ import CartDrawer from './components/CartDrawer.vue'
 import CookieConsent from './components/CookieConsent.vue'
 import { useClassesStore } from './stores/classes'
 import { captureUtm, trackEvent } from './utils/analytics'
+
+const route = useRoute()
+const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 
 const classesStore = useClassesStore()
 const showScrollTop = ref(false)

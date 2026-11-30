@@ -17,6 +17,10 @@ import {
   createSchedule,
   updateSchedule,
   deleteSchedule,
+  getAllStudents,
+  createStudent,
+  updateStudent,
+  deleteStudent,
   resetAllToDefaults
 } from './db.js'
 
@@ -242,6 +246,44 @@ const server = http.createServer(async (req, res) => {
         if (!requireAdmin(req, res)) return
         const ok = deleteSchedule(id)
         if (!ok) return sendJson(res, 404, { error: 'Jadwal tidak ditemukan' })
+        sendJson(res, 200, { deleted: true })
+        return
+      }
+    }
+
+    // --- STUDENTS API ---
+    if (req.method === 'GET' && pathname === '/api/students') {
+      sendJson(res, 200, { data: getAllStudents() })
+      return
+    }
+
+    if (req.method === 'POST' && pathname === '/api/students') {
+      if (!requireAdmin(req, res)) return
+      const body = await readBody(req)
+      if (!body.name || !body.phone) {
+        sendJson(res, 400, { error: 'Nama dan nomor telepon/WhatsApp siswa wajib diisi' })
+        return
+      }
+      const created = createStudent(body)
+      sendJson(res, 201, { data: created })
+      return
+    }
+
+    const studentIdMatch = pathname.match(/^\/api\/students\/(\d+)$/)
+    if (studentIdMatch) {
+      const id = Number(studentIdMatch[1])
+      if (req.method === 'PUT') {
+        if (!requireAdmin(req, res)) return
+        const body = await readBody(req)
+        const updated = updateStudent(id, body)
+        if (!updated) return sendJson(res, 404, { error: 'Data siswa tidak ditemukan' })
+        sendJson(res, 200, { data: updated })
+        return
+      }
+      if (req.method === 'DELETE') {
+        if (!requireAdmin(req, res)) return
+        const ok = deleteStudent(id)
+        if (!ok) return sendJson(res, 404, { error: 'Data siswa tidak ditemukan' })
         sendJson(res, 200, { deleted: true })
         return
       }
