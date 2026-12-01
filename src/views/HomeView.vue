@@ -25,6 +25,7 @@
                 size="x-large"
                 class="text-none font-weight-bold text-white shadow-sm hero-cta-btn"
                 to="/products"
+                data-cta-code="HM-HERO-MULAI"
               >
                 Mulai Belajar
                 <v-icon icon="mdi-chevron-right" class="ml-1" size="22"></v-icon>
@@ -35,6 +36,7 @@
                 size="x-large"
                 class="text-none font-weight-bold hero-cta-btn"
                 to="/products"
+                data-cta-code="HM-HERO-KELAS"
               >
                 <v-icon icon="mdi-magnify" class="mr-2" size="20"></v-icon>
                 Lihat Semua Kelas

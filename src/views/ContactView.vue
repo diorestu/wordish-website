@@ -67,7 +67,7 @@
               <v-icon icon="mdi-whatsapp" color="success" class="mr-3 mt-1"></v-icon>
               <div>
                 <div class="font-weight-bold">WhatsApp</div>
-                <a href="https://wa.me/6287864734308" target="_blank" rel="noopener noreferrer" class="text-body-2">0878-6473-4308</a>
+                <a href="https://wa.me/6287864734308?text=Halo%20Wordish,%20saya%20ingin%20bertanya%20mengenai%20program%20pelatihan%20bahasa%20[KODE:CNT-WA]" data-cta-code="CNT-WA" target="_blank" rel="noopener noreferrer" class="text-body-2">0878-6473-4308</a>
               </div>
             </div>
 

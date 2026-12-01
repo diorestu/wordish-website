@@ -94,15 +94,24 @@ onMounted(() => {
   classesStore.fetchAll()
   captureUtm()
 
-  // Delegated tracking for key outbound CTAs
+  // Delegated tracking for key outbound & tagged CTAs
   document.addEventListener('click', (event) => {
-    const link = event.target?.closest?.('a')
-    if (!link || !link.href) return
-    const href = link.href
+    const ctaEl = event.target?.closest?.('[data-cta-code], a')
+    if (!ctaEl) return
+    const href = ctaEl.href || ''
+    const dataCode = ctaEl.getAttribute?.('data-cta-code') || ''
+    const decodedHref = (() => {
+      try { return decodeURIComponent(href) } catch { return href }
+    })()
+    const kodeMatch = decodedHref.match(/\[KODE:([A-Z0-9-]+)\]/i)
+    const ctaCode = dataCode || (kodeMatch ? kodeMatch[1] : '')
+
     if (href.includes('wa.me')) {
-      trackEvent('whatsapp_click', { link_url: href })
+      trackEvent('whatsapp_click', { link_url: href, ...(ctaCode ? { cta_code: ctaCode } : {}) })
     } else if (href.includes('shopee.co.id') || href.includes('tokopedia.com')) {
-      trackEvent('marketplace_click', { link_url: href })
+      trackEvent('marketplace_click', { link_url: href, ...(ctaCode ? { cta_code: ctaCode } : {}) })
+    } else if (ctaCode) {
+      trackEvent('cta_click', { cta_code: ctaCode, link_url: href || ctaEl.getAttribute?.('to') || '' })
     }
   })
 

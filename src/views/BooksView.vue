@@ -83,6 +83,7 @@
                 class="text-none font-weight-bold text-white py-2"
                 prepend-icon="mdi-storefront"
                 :href="book.tokopediaUrl"
+                :data-cta-code="`BKS-TOKO-${book.id || 'ITEM'}`"
                 target="_blank"
               >
                 Beli di Tokopedia / TikTok Shop

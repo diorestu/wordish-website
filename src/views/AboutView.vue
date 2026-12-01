@@ -34,7 +34,8 @@
                 Pilih Program Kelas
               </v-btn>
               <v-btn
-                href="https://wa.me/6287864734308?text=Halo%20Wordish,%20saya%20ingin%20konsultasi%20kelas"
+                href="https://wa.me/6287864734308?text=Halo%20Wordish,%20saya%20ingin%20konsultasi%20kelas%20[KODE:ABT-KONSUL]"
+                data-cta-code="ABT-KONSUL"
                 target="_blank"
                 variant="outlined"
                 color="success"

@@ -405,7 +405,8 @@ const filteredRates = computed(() => {
 // Link WhatsApp konsultasi terisi pesan dinamis
 const consultationWaLink = computed(() => {
   const serviceName = service.value ? service.value.name : 'Kursus'
-  const text = encodeURIComponent(`Halo Wordish, saya tertarik dengan informasi dan pendaftaran format ${serviceName}. Mohon info jadwal dan persyaratannya.`)
+  const serviceCode = service.value?.id ? service.value.id.toUpperCase() : 'GEN'
+  const text = encodeURIComponent(`Halo Wordish, saya tertarik dengan informasi dan pendaftaran format ${serviceName}. Mohon info jadwal dan persyaratannya. [KODE:CRS-${serviceCode}]`)
   return `https://wa.me/6287864734308?text=${text}`
 })
 </script>

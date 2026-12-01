@@ -124,26 +124,28 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to, from, next) => {
+  const base = 'https://wordish.id'
+  const fullUrl = `${base}${to.path === '/' ? '/' : to.path}`
+
   if (to.meta.title) {
     document.title = to.meta.title
   }
 
-  const descTag = document.querySelector('meta[name="description"]')
-  if (descTag && to.meta.description) {
-    descTag.setAttribute('content', to.meta.description)
+  const updateMetaAttr = (selector, attr, value) => {
+    if (!value) return
+    const el = document.querySelector(selector)
+    if (el) el.setAttribute(attr, value)
   }
 
-  const robotsTag = document.querySelector('meta[name="robots"]')
-  if (robotsTag && to.meta.robots) {
-    robotsTag.setAttribute('content', to.meta.robots)
-  }
-
-  const canonicalTag = document.querySelector('link[rel="canonical"]')
-  if (canonicalTag) {
-    const base = 'https://wordish.id'
-    const path = to.path === '/' ? '/' : to.path
-    canonicalTag.setAttribute('href', `${base}${path}`)
-  }
+  updateMetaAttr('meta[name="description"]', 'content', to.meta.description)
+  updateMetaAttr('meta[name="keywords"]', 'content', to.meta.keywords)
+  updateMetaAttr('meta[name="robots"]', 'content', to.meta.robots)
+  updateMetaAttr('link[rel="canonical"]', 'href', fullUrl)
+  updateMetaAttr('meta[property="og:title"]', 'content', to.meta.title)
+  updateMetaAttr('meta[property="og:description"]', 'content', to.meta.description)
+  updateMetaAttr('meta[property="og:url"]', 'content', fullUrl)
+  updateMetaAttr('meta[name="twitter:title"]', 'content', to.meta.title)
+  updateMetaAttr('meta[name="twitter:description"]', 'content', to.meta.description)
 
   if (to.meta.requiresAdmin) {
     const adminAuthStore = useAdminAuthStore()

@@ -35,7 +35,8 @@
             variant="flat"
             class="text-none font-weight-bold text-white shadow-sm"
             prepend-icon="mdi-whatsapp"
-            href="https://wa.me/6287864734308?text=Halo%20Wordish,%20saya%20ingin%20konsultasi%20biaya%20dan%20jadwal%20kelas"
+            href="https://wa.me/6287864734308?text=Halo%20Wordish,%20saya%20ingin%20konsultasi%20biaya%20dan%20jadwal%20kelas%20[KODE:PRD-KONSUL]"
+            data-cta-code="PRD-KONSUL"
             target="_blank"
           >
             Konsultasi Biaya via WA
